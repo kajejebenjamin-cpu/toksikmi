@@ -1,4 +1,4 @@
-// Full-Bleed Perspective Istanbul Seaside Café & Escape Path (scales richly from mobile to widescreen desktop)
+// Studio-Illustrated Istanbul Seaside Café + Real Graphic-Novel Character Sprites + Natural Landmarks
 const Scene = (() => {
   const canvas = document.getElementById("sceneCanvas");
   const ctx = canvas.getContext("2d");
@@ -35,6 +35,83 @@ const Scene = (() => {
     speed: 0.003 + Math.random() * 0.007,
     phase: i * 1.3
   }));
+
+  // ==================== TRANSPARENT SPRITE CUTOUT LOADER ====================
+  // Edge flood-fill removes outer #FFFFFF background cleanly while keeping white eyes/shoes intact!
+  const sprites = { sen: null, date: null };
+
+  function loadCutoutSprite(url, key) {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const maxH = 380;
+      const scale = Math.min(1, maxH / img.height);
+      const sw = Math.round(img.width * scale);
+      const sh = Math.round(img.height * scale);
+      const off = document.createElement("canvas");
+      off.width = sw;
+      off.height = sh;
+      const octx = off.getContext("2d", { willReadFrequently: true });
+      octx.drawImage(img, 0, 0, sw, sh);
+
+      const imgData = octx.getImageData(0, 0, sw, sh);
+      const d = imgData.data;
+      const visited = new Uint8Array(sw * sh);
+      const stack = [];
+
+      function isBg(idx) {
+        const p = idx * 4;
+        return d[p] > 232 && d[p + 1] > 232 && d[p + 2] > 232;
+      }
+
+      // Seed flood-fill from all 4 borders
+      for (let x = 0; x < sw; x++) {
+        stack.push(x, (sh - 1) * sw + x);
+      }
+      for (let y = 0; y < sh; y++) {
+        stack.push(y * sw, y * sw + (sw - 1));
+      }
+
+      while (stack.length > 0) {
+        const idx = stack.pop();
+        if (visited[idx]) continue;
+        visited[idx] = 1;
+        if (!isBg(idx)) continue;
+        d[idx * 4 + 3] = 0;
+        const x = idx % sw;
+        const y = (idx - x) / sw;
+        if (x > 0 && !visited[idx - 1]) stack.push(idx - 1);
+        if (x < sw - 1 && !visited[idx + 1]) stack.push(idx + 1);
+        if (y > 0 && !visited[idx - sw]) stack.push(idx - sw);
+        if (y < sh - 1 && !visited[idx + sw]) stack.push(idx + sw);
+      }
+
+      // Soft 1-pixel anti-alias fringe cleanup on boundary pixels
+      for (let y = 1; y < sh - 1; y++) {
+        for (let x = 1; x < sw - 1; x++) {
+          const idx = y * sw + x;
+          const p = idx * 4;
+          if (d[p + 3] > 0 && d[p] > 215 && d[p + 1] > 215 && d[p + 2] > 215) {
+            if (
+              d[(idx - 1) * 4 + 3] === 0 ||
+              d[(idx + 1) * 4 + 3] === 0 ||
+              d[(idx - sw) * 4 + 3] === 0 ||
+              d[(idx + sw) * 4 + 3] === 0
+            ) {
+              d[p + 3] = 0;
+            }
+          }
+        }
+      }
+
+      octx.putImageData(imgData, 0, 0);
+      sprites[key] = off;
+    };
+    img.src = url;
+  }
+
+  loadCutoutSprite("char-sen.jpg", "sen");
+  loadCutoutSprite("char-date.jpg", "date");
 
   function pick(arr) {
     return arr[Math.floor(Math.random() * arr.length)];
@@ -89,7 +166,7 @@ const Scene = (() => {
   function addTableMarker(type, isHighRedFlag) {
     tableMarkers.push({ type, born: t, sway: Math.random() * Math.PI * 2 });
     if (isHighRedFlag) {
-      targetRedAlert = 0.55;
+      targetRedAlert = 0.52;
       shakeMag = 6.5;
       radarRings.push({ r: 12, life: 1, color: "#e03a2f" });
       setTimeout(() => radarRings.push({ r: 12, life: 1, color: "#ff7262" }), 220);
@@ -172,16 +249,13 @@ const Scene = (() => {
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(s, s);
-    // Shadow
     ctx.fillStyle = "rgba(18, 10, 8, 0.32)";
     ctx.beginPath(); ctx.ellipse(0, 2, 24, 6, 0, 0, Math.PI * 2); ctx.fill();
-    // Trunk
     ctx.fillStyle = "#5a3524";
     ctx.strokeStyle = "#22130e";
     ctx.lineWidth = 2;
     ctx.fillRect(-5, -32, 10, 34);
     ctx.strokeRect(-5, -32, 10, 34);
-    // Layered warm foliage puffs
     ctx.fillStyle = "#33613c";
     ctx.beginPath(); ctx.arc(0, -48, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = "#457d4d";
@@ -195,22 +269,101 @@ const Scene = (() => {
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(s, s);
-    // Warm light cone on ground
     const cone = ctx.createRadialGradient(0, -76, 4, 0, -76, 72);
-    cone.addColorStop(0, "rgba(255, 232, 155, 0.58)");
-    cone.addColorStop(0.45, "rgba(255, 196, 105, 0.16)");
+    cone.addColorStop(0, "rgba(255, 232, 155, 0.55)");
+    cone.addColorStop(0.45, "rgba(255, 196, 105, 0.15)");
     cone.addColorStop(1, "rgba(255, 180, 90, 0)");
     ctx.fillStyle = cone;
     ctx.beginPath(); ctx.arc(0, -76, 72, 0, Math.PI * 2); ctx.fill();
-    // Iron post
     ctx.fillStyle = "#23191c";
     ctx.fillRect(-2.5, -76, 5, 76);
     ctx.fillRect(-7, -4, 14, 5);
-    // Lantern globe
     ctx.fillStyle = "#fff4cf";
     ctx.strokeStyle = "#23191c";
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(0, -80, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
+  // Natural Vintage Istanbul Wooden Park Signpost with Ivy (65 p) & Glowing Lantern Arch Post (85 p)
+  function drawNaturalLandmark(x, groundY, ptsText, labelText, reached, isLantern, s) {
+    ctx.save();
+    ctx.translate(x, groundY);
+    ctx.scale(s, s);
+
+    // Ground shadow
+    ctx.fillStyle = "rgba(14, 8, 5, 0.34)";
+    ctx.beginPath(); ctx.ellipse(0, 2, 16, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+
+    if (isLantern) {
+      // Vintage wrought-iron lantern post with warm hanging wooden plaque (85 p)
+      const glowAlpha = reached ? 0.72 : 0.32;
+      const halo = ctx.createRadialGradient(18, -76, 3, 18, -76, reached ? 58 : 34);
+      halo.addColorStop(0, `rgba(255, 224, 130, ${glowAlpha})`);
+      halo.addColorStop(1, "rgba(255, 190, 90, 0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath(); ctx.arc(18, -76, reached ? 58 : 34, 0, Math.PI * 2); ctx.fill();
+
+      // Iron post + decorative curved arm
+      ctx.strokeStyle = "#23191c";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(0, 2); ctx.lineTo(0, -86);
+      ctx.quadraticCurveTo(0, -96, 18, -90);
+      ctx.stroke();
+
+      // Hanging vintage lantern
+      ctx.fillStyle = reached ? "#ffe07d" : "#f5dca0";
+      ctx.strokeStyle = "#23191c";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.roundRect(12, -84, 12, 14, 4); ctx.fill(); ctx.stroke();
+
+      // Warm cream-and-wood hanging plaque
+      ctx.fillStyle = reached ? "#dfa136" : "#f3e7cf";
+      ctx.strokeStyle = "#3a2318";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(-28, -58, 62, 26, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#241914";
+      ctx.textAlign = "center";
+      ctx.font = "bold 10.5px Georgia, serif";
+      ctx.fillText(ptsText, 3, -46);
+      ctx.font = "italic bold 9.5px Georgia, serif";
+      ctx.fillText(labelText, 3, -36);
+    } else {
+      // Charming wooden park signpost with climbing ivy leaves (65 p)
+      ctx.fillStyle = "#6b422a";
+      ctx.strokeStyle = "#241610";
+      ctx.lineWidth = 2;
+      ctx.fillRect(-3.5, -56, 7, 58);
+      ctx.strokeRect(-3.5, -56, 7, 58);
+
+      // Climbing green ivy leaves on post
+      ctx.fillStyle = "#4a8a52";
+      [[-5, -16], [5, -24], [-4, -34], [5, -42]].forEach(([ix, iy]) => {
+        ctx.beginPath(); ctx.ellipse(ix, iy, 5, 3, ix * 0.1, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // Curved wooden arrow plaque pointing left
+      ctx.fillStyle = reached ? "#4a8a52" : "#f3e7cf";
+      ctx.strokeStyle = "#3a2318";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-34, -56);
+      ctx.lineTo(26, -56);
+      ctx.lineTo(26, -32);
+      ctx.lineTo(-34, -32);
+      ctx.lineTo(-42, -44);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = reached ? "#fffdf8" : "#2b1c15";
+      ctx.textAlign = "center";
+      ctx.font = "bold 10.5px Georgia, serif";
+      ctx.fillText(ptsText, -4, -45);
+      ctx.font = "italic bold 9.5px Georgia, serif";
+      ctx.fillText(labelText, -4, -35);
+    }
     ctx.restore();
   }
 
@@ -230,7 +383,6 @@ const Scene = (() => {
       ctx.fillRect(0, 0, w, h);
     }
 
-    // Glowing sunset orb
     const sunX = w * 0.65;
     const sunY = horizonY - 14;
     const sunR = Math.min(w, h) * 0.16;
@@ -241,7 +393,6 @@ const Scene = (() => {
     ctx.fillStyle = glow;
     ctx.beginPath(); ctx.arc(sunX, sunY, sunR * 2.5, 0, Math.PI * 2); ctx.fill();
 
-    // Twinkling stars
     for (let i = 0; i < 24; i++) {
       const sx = (i * 97 + 29) % w;
       const sy = 10 + ((i * 41) % Math.max(40, horizonY * 0.45));
@@ -250,7 +401,6 @@ const Scene = (() => {
       ctx.beginPath(); ctx.arc(sx, sy, i % 4 === 0 ? 1.6 : 1, 0, Math.PI * 2); ctx.fill();
     }
 
-    // Layered hills + Galata + Mosque domes
     ctx.fillStyle = "#361e35";
     ctx.beginPath();
     ctx.moveTo(0, horizonY);
@@ -329,44 +479,13 @@ const Scene = (() => {
     ctx.fillRect(fx + 8, fy - 4, 4, 3); ctx.fillRect(fx + 15, fy - 4, 4, 3); ctx.fillRect(fx + 22, fy - 4, 4, 3);
   }
 
-  function drawSignpost(x, groundY, topText, subText, reached, isGold, s) {
-    ctx.save();
-    ctx.translate(x, groundY);
-    ctx.scale(s, s);
-    if (reached) {
-      const g = ctx.createRadialGradient(0, -52, 4, 0, -52, 48);
-      g.addColorStop(0, isGold ? "rgba(255, 209, 102, 0.55)" : "rgba(76, 163, 92, 0.45)");
-      g.addColorStop(1, "rgba(255, 209, 102, 0)");
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(0, -52, 48, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.fillStyle = "rgba(15, 8, 5, 0.35)";
-    ctx.beginPath(); ctx.ellipse(0, 1, 14, 4, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#5a3623";
-    ctx.strokeStyle = "#22130e";
-    ctx.lineWidth = 2;
-    ctx.fillRect(-3.5, -48, 7, 49);
-    ctx.strokeRect(-3.5, -48, 7, 49);
-    const sw = 78;
-    const sh = 34;
-    ctx.fillStyle = reached ? (isGold ? "#dfa136" : "#3f7d4c") : "#2d231f";
-    ctx.beginPath(); ctx.roundRect(-sw / 2, -72, sw, sh, 8); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = reached && isGold ? "#241f1c" : "#fffdf8";
-    ctx.textAlign = "center";
-    ctx.font = "bold 11.5px system-ui, sans-serif";
-    ctx.fillText(topText, 0, -57);
-    ctx.font = "bold 9.5px system-ui, sans-serif";
-    ctx.fillText(subText, 0, -45);
-    ctx.restore();
-  }
-
   function drawWorld(horizonY) {
     const floorTop = horizonY + 34;
     const isDesktop = w >= 720;
-    const s = Math.max(0.92, Math.min(1.48, Math.min(w / 520, h / 560)));
-    const groundY = isDesktop ? Math.min(h * 0.59, floorTop + 128) : Math.min(h * 0.56, floorTop + 86);
+    const s = Math.max(0.92, Math.min(1.45, Math.min(w / 520, h / 560)));
+    const groundY = isDesktop ? Math.min(h * 0.61, floorTop + 138) : Math.min(h * 0.58, floorTop + 96);
 
-    // Lush Seaside Grass / Park lawn + Warm Perspective Cobblestone Promenade (koyun.online richness!)
+    // Seaside grass lawn + perspective promenade
     const lawnGrad = ctx.createLinearGradient(0, floorTop, 0, h);
     lawnGrad.addColorStop(0, "#4f7a44");
     lawnGrad.addColorStop(0.35, "#3b5f35");
@@ -374,7 +493,6 @@ const Scene = (() => {
     ctx.fillStyle = lawnGrad;
     ctx.fillRect(0, floorTop, w, h - floorTop);
 
-    // 3D Perspective Promenade Road sweeping from bottom-center into horizon!
     const roadGrad = ctx.createLinearGradient(0, floorTop, 0, h);
     roadGrad.addColorStop(0, "#d7b487");
     roadGrad.addColorStop(0.55, "#b98d5f");
@@ -388,50 +506,46 @@ const Scene = (() => {
     ctx.closePath();
     ctx.fill();
 
-    // Branching Escape Path leading left to 65 p / 85 p signposts (like koyun.online's divergence trail!)
-    ctx.strokeStyle = "rgba(247, 241, 227, 0.72)";
-    ctx.lineWidth = 4 * s;
-    ctx.setLineDash([12, 10]);
+    // Branching escape cobblestone trail
+    ctx.strokeStyle = "rgba(247, 241, 227, 0.65)";
+    ctx.lineWidth = 3.5 * s;
+    ctx.setLineDash([10, 9]);
     ctx.beginPath();
     ctx.moveTo(w * 0.56, groundY + 10 * s);
     ctx.quadraticCurveTo(w * 0.36, groundY + 4 * s, w * 0.14, groundY - 12 * s);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Seaside stone balustrade along horizon
     ctx.fillStyle = "#6c4836";
     ctx.strokeStyle = "#22130e";
     ctx.lineWidth = 2;
     ctx.fillRect(0, floorTop - 4, w, 9);
     ctx.strokeRect(0, floorTop - 4, w, 9);
 
-    // Framing Trees & Glowing Streetlamps filling the wide desktop wings!
     if (isDesktop) {
-      drawTree(w * 0.07, groundY - 6, s * 0.95);
+      drawTree(w * 0.06, groundY - 6, s * 0.95);
       drawTree(w * 0.18, floorTop + 34, s * 0.62);
-      drawTree(w * 0.93, groundY + 6, s * 0.95);
+      drawTree(w * 0.94, groundY + 6, s * 0.95);
       drawTree(w * 0.84, floorTop + 36, s * 0.62);
-      drawStreetLamp(w * 0.25, floorTop + 42, s * 0.72);
-      drawStreetLamp(w * 0.75, floorTop + 42, s * 0.72);
+      drawStreetLamp(w * 0.26, floorTop + 42, s * 0.72);
+      drawStreetLamp(w * 0.74, floorTop + 42, s * 0.72);
     } else {
       drawTree(w * 0.08, floorTop + 28, 0.55);
       drawTree(w * 0.92, floorTop + 28, 0.55);
     }
 
-    // Playable Track Coordinates (wider & bolder on desktop!)
-    const trackPad = isDesktop ? Math.max(110, w * 0.12) : 34;
-    const tableX = w - trackPad - (isDesktop ? 95 : 46);
-    const startX = tableX - (isDesktop ? 105 : 54);
-    const endX = trackPad + (isDesktop ? 55 : 28);
+    const trackPad = isDesktop ? Math.max(115, w * 0.12) : 34;
+    const tableX = w - trackPad - (isDesktop ? 105 : 52);
+    const startX = tableX - (isDesktop ? 115 : 58);
+    const endX = trackPad + (isDesktop ? 62 : 30);
     const trackSpan = Math.max(130, startX - endX);
 
-    // Milestone signposts
+    // Natural Istanbul Landmarks (Ivy Wooden Signpost at 65p & Glowing Lantern Post at 85p)
     const sign65X = startX - trackSpan * 0.62;
     const sign85X = startX - trackSpan * 0.90;
-    drawSignpost(sign65X, groundY - 6 * s, "65 p", "🚩 Uyanık", displayScore >= 65, false, s * 0.9);
-    drawSignpost(sign85X, groundY - 10 * s, "85 p", "👑 Dedektör", displayScore >= 85, true, s * 0.95);
+    drawNaturalLandmark(sign65X, groundY - 6 * s, "65 p", "Uyanık", displayScore >= 65, false, s * 0.92);
+    drawNaturalLandmark(sign85X, groundY - 8 * s, "85 p", "Dedektör", displayScore >= 85, true, s * 0.95);
 
-    // Smooth walking progress
     const diff = targetScore - displayScore;
     const isWalking = Math.abs(diff) > 0.35;
     if (isWalking) {
@@ -444,7 +558,7 @@ const Scene = (() => {
       displayScore = targetScore;
     }
 
-    // Radar pulse rings around bistro table
+    // Radar pulse rings
     for (let i = radarRings.length - 1; i >= 0; i--) {
       const rr = radarRings[i];
       rr.r += 3 * s;
@@ -460,47 +574,39 @@ const Scene = (() => {
       ctx.restore();
     }
 
-    // ===== RIGHT: BOUTIQUE CAFÉ UMBRELLA + CHECKERED BISTRO TABLE + KARŞI =====
+    // ===== RIGHT: CAFÉ UMBRELLA + BISTRO TABLE + ILLUSTRATED DATE SPRITE =====
     ctx.save();
     ctx.translate(tableX, groundY);
     ctx.scale(s, s);
 
-    // Striped Café Umbrella arching over the bistro table!
+    // Striped Café Umbrella
     ctx.fillStyle = "#3a2319";
-    ctx.fillRect(16, -98, 4, 108);
+    ctx.fillRect(14, -112, 4, 122);
     ctx.strokeStyle = "#22130e";
     ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(18, -90, 56, Math.PI, 0);
-    ctx.closePath();
-    ctx.fillStyle = "#c8372d";
-    ctx.fill();
-    ctx.stroke();
-    // Cream umbrella stripes
+    ctx.beginPath(); ctx.arc(16, -104, 58, Math.PI, 0); ctx.closePath();
+    ctx.fillStyle = "#c8372d"; ctx.fill(); ctx.stroke();
     ctx.fillStyle = "#f7f1e3";
-    ctx.beginPath();
-    ctx.moveTo(18, -146); ctx.lineTo(-10, -90); ctx.lineTo(6, -90); ctx.closePath(); ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(18, -146); ctx.lineTo(30, -90); ctx.lineTo(46, -90); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(16, -162); ctx.lineTo(-12, -104); ctx.lineTo(4, -104); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(16, -162); ctx.lineTo(28, -104); ctx.lineTo(44, -104); ctx.closePath(); ctx.fill();
 
-    // Table shadow & iron base
+    // Table shadow & base
     ctx.fillStyle = "rgba(12, 6, 4, 0.42)";
-    ctx.beginPath(); ctx.ellipse(0, 14, 36, 9, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#26150f";
-    ctx.fillRect(-4, -2, 8, 18);
+    ctx.beginPath(); ctx.ellipse(0, 14, 34, 8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#26150f"; ctx.fillRect(-4, -2, 8, 18);
 
     // Checkered tablecloth
     const ty = -20;
     ctx.fillStyle = "#f7f1e3";
-    ctx.beginPath(); ctx.roundRect(-38, ty, 76, 22, [8, 8, 4, 4]); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(-36, ty, 72, 21, [8, 8, 4, 4]); ctx.fill();
     ctx.fillStyle = "#c8372d";
-    for (let cx = -34; cx < 32; cx += 16) {
+    for (let cx = -32; cx < 30; cx += 16) {
       ctx.fillRect(cx, ty + 2, 8, 9);
-      ctx.fillRect(cx + 8, ty + 11, 8, 9);
+      ctx.fillRect(cx + 8, ty + 11, 8, 8);
     }
-    ctx.strokeRect(-38, ty, 76, 22);
+    ctx.strokeRect(-36, ty, 72, 21);
 
-    // Flickering candle
+    // Candle
     const flick = Math.sin(t * 12) * 1.2;
     ctx.fillStyle = "#fff5dc"; ctx.fillRect(-3, ty - 12, 6, 12);
     ctx.fillStyle = "#ffb703";
@@ -521,35 +627,27 @@ const Scene = (() => {
       }
     });
 
-    // KARŞI sitting at table
-    const shake = stageMood === "reveal_toxic" ? Math.sin(t * 26) * 2.2 : 0;
-    const dy = -40 + Math.sin(t * 2.4 + 1.2) * 1.4;
-    ctx.fillStyle = "#5c416e"; ctx.strokeStyle = "#22130e"; ctx.lineWidth = 2.2;
-    ctx.beginPath(); ctx.roundRect(21 + shake, dy + 14, 30, 36, 11); ctx.fill(); ctx.stroke();
-    // Glowing phone
-    ctx.fillStyle = "#181822"; ctx.beginPath(); ctx.roundRect(14 + shake, dy + 18, 10, 16, 3); ctx.fill();
-    ctx.fillStyle = "#9be7ff"; ctx.fillRect(16 + shake, dy + 20, 6, 11);
-    // Head
-    ctx.fillStyle = "#f1cfa8"; ctx.beginPath(); ctx.arc(36 + shake, dy, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#3a241d"; ctx.beginPath(); ctx.arc(38 + shake, dy - 4, 15.5, Math.PI * 0.9, Math.PI * 2.1); ctx.fill();
-    ctx.fillStyle = "#22130e";
-    ctx.beginPath(); ctx.arc(28 + shake, dy - 1, 2.2, 0, Math.PI * 2); ctx.arc(34 + shake, dy - 1, 2.2, 0, Math.PI * 2); ctx.fill();
-    // KARŞI badge
-    ctx.fillStyle = "rgba(36, 31, 28, 0.86)";
-    ctx.beginPath(); ctx.roundRect(15, dy - 34, 42, 16, 8); ctx.fill();
-    ctx.fillStyle = "#f7f1e3"; ctx.font = "bold 9px system-ui, sans-serif"; ctx.textAlign = "center";
-    ctx.fillText("KARŞI", 36, dy - 23);
+    // Real Illustrated Date Character Sprite (NO artificial "KARŞI" label!)
+    const shake = stageMood === "reveal_toxic" ? Math.sin(t * 26) * 2.5 : 0;
+    const breathe = Math.sin(t * 2.4 + 1.2) * 1.4;
+    if (sprites.date) {
+      const dh = 114;
+      const dw = (sprites.date.width / sprites.date.height) * dh;
+      ctx.fillStyle = "rgba(12, 6, 4, 0.38)";
+      ctx.beginPath(); ctx.ellipse(46, 16, 26, 7, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.drawImage(sprites.date, 46 - dw / 2 + shake, 19 - dh + breathe, dw, dh);
+    }
     if (stageMood === "reveal_toxic") {
-      ctx.font = "15px Georgia"; ctx.fillText("💧", 54, dy - 8 + (t * 16 % 12));
+      ctx.font = "16px Georgia";
+      ctx.fillText("💧", 64, -76 + (t * 16 % 12));
     }
     ctx.restore();
 
-    // ===== LEFT/CENTER: BIG EXPRESSIVE SEN CHARACTER WALKING TOWARD SIGNPOSTS =====
+    // ===== LEFT/CENTER: REAL ILLUSTRATED SEN CHARACTER WALKING AWAY! =====
     const sliderNudge = ((liveGuess - 50) / 50) * 16 * s;
     const senX = Math.max(endX, Math.min(startX + 6, startX - trackSpan * Math.min(1, displayScore / 95) - sliderNudge));
-    const walkStride = isWalking ? Math.sin(t * 16) * 7.5 : 0;
-    const walkBounce = isWalking ? Math.abs(Math.sin(t * 16)) * 6 : Math.sin(t * 2.6) * 1.6;
-    const isBlinking = Math.sin(t * 1.8) > 0.96;
+    const walkBounce = isWalking ? Math.abs(Math.sin(t * 14)) * 7 : Math.sin(t * 2.6) * 1.5;
+    const walkTilt = isWalking ? Math.sin(t * 14) * 0.05 : 0;
 
     // Dashed distance tether from table to SEN
     if (displayScore > 2) {
@@ -557,17 +655,17 @@ const Scene = (() => {
       ctx.setLineDash([6, 5]);
       ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.moveTo(senX + 20 * s, groundY + 9 * s);
-      ctx.lineTo(tableX - 38 * s, groundY + 9 * s);
+      ctx.moveTo(senX + 24 * s, groundY + 10 * s);
+      ctx.lineTo(tableX - 38 * s, groundY + 10 * s);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      const midTetherX = (senX + 20 * s + tableX - 38 * s) / 2;
-      if (tableX - 38 * s - (senX + 20 * s) > 48) {
+      const midTetherX = (senX + 24 * s + tableX - 38 * s) / 2;
+      if (tableX - 38 * s - (senX + 24 * s) > 48) {
         ctx.fillStyle = "#f7f1e3"; ctx.strokeStyle = "#22130e"; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.roundRect(midTetherX - 24, groundY - 2 * s, 48, 22, 11); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(midTetherX - 24, groundY - 1 * s, 48, 22, 11); ctx.fill(); ctx.stroke();
         ctx.fillStyle = "#22130e"; ctx.font = "bold 11.5px system-ui, sans-serif"; ctx.textAlign = "center";
-        ctx.fillText(`${Math.round(displayScore)} p`, midTetherX, groundY - 2 * s + 15);
+        ctx.fillText(`${Math.round(displayScore)} p`, midTetherX, groundY - 1 * s + 15);
       }
     }
 
@@ -583,78 +681,32 @@ const Scene = (() => {
     ctx.save();
     ctx.translate(senX, groundY);
     ctx.scale(s, s);
-    const sy = -40 - walkBounce;
 
-    // Ground shadow
-    const shScale = 1 - walkBounce * 0.03;
-    ctx.fillStyle = "rgba(12, 6, 4, 0.45)";
-    ctx.beginPath(); ctx.ellipse(0, 14, 18 * shScale, 6 * shScale, 0, 0, Math.PI * 2); ctx.fill();
+    // Dynamic ground shadow
+    const shScale = 1 - walkBounce * 0.025;
+    ctx.fillStyle = "rgba(12, 6, 4, 0.42)";
+    ctx.beginPath(); ctx.ellipse(0, 15, 24 * shScale, 7 * shScale, 0, 0, Math.PI * 2); ctx.fill();
 
-    // Legs
-    ctx.strokeStyle = "#241916"; ctx.lineWidth = 4.8; ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(-5, sy + 42); ctx.lineTo(-6 - walkStride, 12);
-    ctx.moveTo(5, sy + 42); ctx.lineTo(6 + walkStride, 12);
-    ctx.stroke();
-
-    // Coat
-    const isToxicMood = stageMood === "toxic" || stageMood === "reveal_toxic" || liveGuess >= 72;
-    ctx.fillStyle = isToxicMood ? "#c8372d" : "#3f7d4c";
-    ctx.strokeStyle = "#22130e"; ctx.lineWidth = 2.2;
-    ctx.beginPath(); ctx.roundRect(-15, sy + 14, 30, 31, 11); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
-    ctx.beginPath(); ctx.roundRect(-12, sy + 17, 7, 23, 4); ctx.fill();
-
-    // Waving Red Flag in hand!
-    if (isToxicMood) {
-      const fWave = Math.sin(t * 8) * 3;
-      ctx.strokeStyle = "#22130e"; ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.moveTo(-16, sy + 26); ctx.lineTo(-24, sy - 7); ctx.stroke();
-      ctx.fillStyle = "#e0352b";
-      ctx.beginPath();
-      ctx.moveTo(-24, sy - 7); ctx.quadraticCurveTo(-10, sy - 5 + fWave, -4, sy + 1 + fWave); ctx.lineTo(-21, sy + 6);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-    }
-
-    // Flowing 2-segment Red Scarf
-    const sw1 = Math.sin(t * 7.5) * 3.5;
-    const sw2 = Math.cos(t * 7.5) * 4.5;
-    ctx.fillStyle = "#e53e32"; ctx.strokeStyle = "#22130e"; ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.roundRect(-13, sy + 11, 26, 8, 4); ctx.fill(); ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(9, sy + 14);
-    ctx.bezierCurveTo(18, sy + 13 + sw1, 24, sy + 22 + sw2, 29, sy + 20 + sw1);
-    ctx.lineTo(24, sy + 27 + sw1);
-    ctx.quadraticCurveTo(16, sy + 24 + sw2, 8, sy + 19);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-
-    // Head
-    ctx.fillStyle = "#f7d9b8"; ctx.beginPath(); ctx.arc(0, sy, 15.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "rgba(230, 110, 100, 0.25)"; ctx.beginPath(); ctx.arc(10, sy + 4, 3.2, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#2a1d19"; ctx.beginPath(); ctx.arc(-1, sy - 4, 15.5, Math.PI * 0.9, Math.PI * 2.08); ctx.fill();
-    ctx.fillStyle = "#22130e";
-    if (isBlinking) {
-      ctx.lineWidth = 1.8;
-      ctx.beginPath(); ctx.moveTo(2, sy - 1); ctx.lineTo(6, sy - 1); ctx.moveTo(8, sy - 1); ctx.lineTo(12, sy - 1); ctx.stroke();
-    } else {
-      ctx.beginPath(); ctx.arc(4, sy - 1, 2.2, 0, Math.PI * 2); ctx.arc(10, sy - 1, 2.2, 0, Math.PI * 2); ctx.fill();
+    // Real Illustrated SEN Sprite (NO artificial "SEN" box!)
+    if (sprites.sen) {
+      const sh2 = 122;
+      const sw2 = (sprites.sen.width / sprites.sen.height) * sh2;
+      ctx.save();
+      ctx.translate(0, 18 - walkBounce);
+      ctx.rotate(walkTilt);
+      ctx.drawImage(sprites.sen, -sw2 / 2, -sh2, sw2, sh2);
+      ctx.restore();
     }
 
     // Golden Crown at 85+
     if (displayScore >= 85) {
-      ctx.font = "17px Georgia"; ctx.textAlign = "center";
-      ctx.fillText("👑", 0, sy - 19 - Math.sin(t * 4) * 2);
+      ctx.font = "19px Georgia"; ctx.textAlign = "center";
+      ctx.fillText("👑", -2, -108 - walkBounce - Math.sin(t * 4) * 2);
     }
-
-    // SEN badge
-    ctx.fillStyle = "#c8372d"; ctx.strokeStyle = "#22130e"; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.roundRect(-17, sy - 36, 34, 16, 8); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#fff"; ctx.font = "bold 9.5px system-ui, sans-serif"; ctx.textAlign = "center";
-    ctx.fillText("SEN", 0, sy - 24);
     ctx.restore();
 
     // Floating "+20 p!" pop-up score texts
-    const senTopY = groundY + (sy - 46) * s;
+    const senTopY = groundY - 118 * s;
     for (let i = floatingTexts.length - 1; i >= 0; i--) {
       const ft = floatingTexts[i];
       ft.yOff += ft.vy; ft.life -= 0.018;
@@ -670,14 +722,14 @@ const Scene = (() => {
       ctx.restore();
     }
 
-    // Speech Bubbles in screen coordinates
-    const dateTopY = groundY - 78 * s;
-    const senBubbleY = groundY + (sy - 42) * s;
+    // Live comic speech bubbles positioned cleanly above the illustrated sprites
+    const dateBubbleY = groundY - 102 * s;
+    const senBubbleY = groundY - 112 * s;
     if (stageMood === "bullseye") {
-      if (activeDateLine) drawSpeechBubble(tableX + 26 * s, dateTopY, activeDateLine, "#fffdf8", "#c8372d");
+      if (activeDateLine) drawSpeechBubble(tableX + 38 * s, dateBubbleY, activeDateLine, "#fffdf8", "#c8372d");
       drawSpeechBubble(senX, senBubbleY, activeSenLine || "Radar şaşmaz! 🎯", "#dfa136", "#241f1c");
     } else if (stageMood === "reveal_toxic") {
-      drawSpeechBubble(tableX + 26 * s, dateTopY, activeDateLine || "Şaka yaptım!", "#fffdf8", "#c8372d");
+      drawSpeechBubble(tableX + 38 * s, dateBubbleY, activeDateLine || "Şaka yaptım!", "#fffdf8", "#c8372d");
       drawSpeechBubble(senX, senBubbleY, activeSenLine || "Kalkıyorum 🚩", "#c8372d", "#fffdf8");
     } else if (stageMood === "reveal_normal") {
       drawSpeechBubble(senX, senBubbleY, activeSenLine || "Abartmayalım 💚", "#3f7d4c", "#fffdf8");
@@ -724,7 +776,7 @@ const Scene = (() => {
       shakeMag = 0;
     }
 
-    const horizonY = h * 0.40;
+    const horizonY = h * 0.39;
     drawSkyAndIstanbul(horizonY);
     drawWorld(horizonY);
     drawBokehAndParticles();
