@@ -51,6 +51,7 @@
   const scoreLabel = document.getElementById("scoreLabel");
   const btnExitGame = document.getElementById("btnExitGame");
   const radarFill = document.getElementById("radarFill");
+  const goalHint = document.getElementById("goalHint");
   const duelTurnBanner = document.getElementById("duelTurnBanner");
   const duelActivePlayer = document.getElementById("duelActivePlayer");
   const caseCategory = document.getElementById("caseCategory");
@@ -384,6 +385,18 @@
     const pct = Math.min(100, Math.max(0, scoreVal));
     radarFill.style.width = `${pct}%`;
     radarFill.classList.toggle("high", scoreVal >= 65);
+    if (goalHint) {
+      if (scoreVal >= 85) {
+        goalHint.textContent = "👑 TOKSİK DEDEKTÖRÜ OLDUN!";
+        goalHint.classList.add("reached");
+      } else if (scoreVal >= 65) {
+        goalHint.textContent = `🚩 Uyanık oldun! 👑 Dedektör için kalan: ${85 - scoreVal} p`;
+        goalHint.classList.add("reached");
+      } else {
+        goalHint.textContent = `🎯 Hedef: 65 p'ye ulaş, masadan kurtul (kalan: ${65 - scoreVal} p)`;
+        goalHint.classList.remove("reached");
+      }
+    }
     Scene.setScoreProgress(scoreVal, deltaPts);
   }
 
@@ -496,7 +509,7 @@
     const pts = scored.total;
 
     Scene.addTableMarker(state.choice, isHighRedFlag);
-    Scene.setStageMood(c.toxicPct >= 50 ? "reveal_toxic" : "reveal_normal", c.toxicPct >= 65);
+    Scene.setStageMood(pts === 20 ? "bullseye" : (c.toxicPct >= 50 ? "reveal_toxic" : "reveal_normal"));
 
     const isSplitCase = c.toxicPct >= 44 && c.toxicPct <= 56;
     const isBlindedByLove = state.choice === "normal" && c.toxicPct >= 75;

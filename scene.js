@@ -12,10 +12,21 @@ const Scene = (() => {
   let redAlertIntensity = 0;
   let targetRedAlert = 0;
   let shakeMag = 0;
-  let stageMood = "idle"; // "idle" | "toxic" | "normal" | "reveal_toxic" | "reveal_normal"
+  let stageMood = "idle"; // "idle" | "toxic" | "normal" | "reveal_toxic" | "reveal_normal" | "bullseye"
   let liveGuess = 50;
   let targetScore = 0;
   let displayScore = 0;
+  let activeSenLine = "";
+  let activeDateLine = "";
+
+  const LINES_DATE_BUSTED = ["Abartma ya!", "Şaka yaptım!", "Yanlış anladın!", "Herkes öyle yapıyor!"];
+  const LINES_SEN_TOXIC = ["Engel geliyor 🚩", "Masadan kalktım!", "Kırmızı kart! 🚩", "Hesabı ödeyip kaçtım"];
+  const LINES_SEN_NORMAL = ["Abartmayalım 💚", "Masum bence 💚", "Şans verilir ✨"];
+  const LINES_SEN_BULLSEYE = ["Beni kimse kandıramaz 😎", "Radar şaşmaz! 🎯"];
+
+  function pick(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
 
   const tableMarkers = [];
   const particles = [];
@@ -61,6 +72,19 @@ const Scene = (() => {
 
   function setStageMood(mood) {
     stageMood = mood;
+    if (mood === "reveal_toxic") {
+      activeDateLine = pick(LINES_DATE_BUSTED);
+      activeSenLine = pick(LINES_SEN_TOXIC);
+    } else if (mood === "reveal_normal") {
+      activeDateLine = "";
+      activeSenLine = pick(LINES_SEN_NORMAL);
+    } else if (mood === "bullseye") {
+      activeDateLine = pick(LINES_DATE_BUSTED);
+      activeSenLine = pick(LINES_SEN_BULLSEYE);
+    } else {
+      activeDateLine = "";
+      activeSenLine = "";
+    }
   }
 
   function addTableMarker(type, isHighRedFlag) {
@@ -113,11 +137,11 @@ const Scene = (() => {
 
   function drawSpeechBubble(x, y, text, bgColor = "#fffdf8", textColor = "#241f1c") {
     ctx.save();
-    ctx.font = "bold 11.5px system-ui, sans-serif";
+    ctx.font = "bold 12px system-ui, sans-serif";
     const padX = 10;
     const tw = ctx.measureText(text).width;
     const bw = tw + padX * 2;
-    const bh = 24;
+    const bh = 26;
     const bx = Math.max(bw / 2 + 8, Math.min(w - bw / 2 - 8, x));
     ctx.shadowColor = "rgba(15, 8, 5, 0.28)";
     ctx.shadowBlur = 8;
@@ -681,11 +705,14 @@ const Scene = (() => {
     }
 
     // Live comic speech bubbles
-    if (stageMood === "reveal_toxic") {
-      drawSpeechBubble(dateX - 8, dateY - 38, "Şaka yaptım ya!", "#fffdf8", "#c8372d");
-      drawSpeechBubble(senX, senY - 42, "Kalkıyorum 🚩", "#c8372d", "#fffdf8");
+    if (stageMood === "bullseye") {
+      if (activeDateLine) drawSpeechBubble(dateX - 8, dateY - 38, activeDateLine, "#fffdf8", "#c8372d");
+      drawSpeechBubble(senX, senY - 42, activeSenLine || "Radar şaşmaz! 🎯", "#dfa136", "#241f1c");
+    } else if (stageMood === "reveal_toxic") {
+      drawSpeechBubble(dateX - 8, dateY - 38, activeDateLine || "Şaka yaptım!", "#fffdf8", "#c8372d");
+      drawSpeechBubble(senX, senY - 42, activeSenLine || "Kalkıyorum 🚩", "#c8372d", "#fffdf8");
     } else if (stageMood === "reveal_normal") {
-      drawSpeechBubble(senX, senY - 42, "Abartmayalım 💚", "#3f7d4c", "#fffdf8");
+      drawSpeechBubble(senX, senY - 42, activeSenLine || "Abartmayalım 💚", "#3f7d4c", "#fffdf8");
     } else if (liveGuess >= 82) {
       drawSpeechBubble(senX, senY - 42, "Kaçıyorum! 🚩", "#c8372d", "#fffdf8");
     } else if (liveGuess >= 65) {

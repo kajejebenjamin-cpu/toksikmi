@@ -595,6 +595,23 @@ html, body {
   transform: translateX(-50%);
 }
 
+.goal-hint {
+  margin-top: 4px;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink);
+  text-align: center;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: rgba(223, 161, 54, 0.18);
+}
+
+.goal-hint.reached {
+  background: rgba(63, 125, 76, 0.18);
+  color: var(--green-dark);
+}
+
 .duel-turn-banner {
   background: var(--purple);
   color: #fff;
