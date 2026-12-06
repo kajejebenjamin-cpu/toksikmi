@@ -461,19 +461,19 @@ html, body {
   margin-bottom: 8px;
 }
 
-/* ==================== IN-GAME LAYOUT ==================== */
+/* ==================== IN-GAME LAYOUT (koyun.online full-bleed style) ==================== */
 .game-layout {
   width: 100%;
-  max-width: 560px;
+  max-width: 580px;
+  height: calc(100dvh - 24px);
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 12px;
-  margin: auto 0;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .hud-card {
-  padding: 14px 16px 12px;
+  padding: 11px 14px 10px;
 }
 
 .hud-row {
@@ -654,57 +654,47 @@ html, body {
   background: var(--red);
 }
 
-/* Animated Date-Table Mini Stage between HUD & Dock */
-.date-stage-wrap {
+/* Open Full-Bleed Center Viewport over #sceneCanvas */
+.open-stage-spacer {
   position: relative;
-  width: 100%;
-  height: 186px;
-  border-radius: var(--radius);
-  border: 2px solid var(--ink);
-  overflow: hidden;
-  box-shadow: var(--shadow);
-  background: #2b1a2a;
-}
-
-#dateStageCanvas {
-  width: 100%;
-  height: 100%;
-  display: block;
+  flex: 1;
+  min-height: 150px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  pointer-events: none;
 }
 
 .canvas-pill {
-  position: absolute;
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 6px 14px;
+  margin-top: 8px;
+  padding: 7px 15px;
   border-radius: 999px;
   border: 2px solid var(--ink);
   background: var(--cream-solid);
   font-family: system-ui, -apple-system, sans-serif;
   font-weight: 800;
-  font-size: 13px;
+  font-size: 13.5px;
   white-space: nowrap;
-  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
   animation: floatPop 0.28s ease;
   z-index: 5;
 }
 
 @keyframes floatPop {
-  from { opacity: 0; transform: translateX(-50%) scale(0.85) translateY(6px); }
-  to { opacity: 1; transform: translateX(-50%) scale(1) translateY(0); }
+  from { opacity: 0; transform: scale(0.85) translateY(6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
 }
 
 /* ==================== BOTTOM DOCK ==================== */
 .dock-card {
-  padding: 14px 16px 16px;
+  padding: 11px 14px 12px;
 }
 
 .choice-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-bottom: 14px;
+  gap: 8px;
+  margin-bottom: 10px;
 }
 
 .choice-btn {
@@ -712,9 +702,9 @@ html, body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  padding: 12px 10px;
-  border-radius: 14px;
+  gap: 1px;
+  padding: 9px 8px;
+  border-radius: 13px;
   border: 2px solid var(--ink);
   background: #fffdf8;
   color: var(--ink);
@@ -1185,10 +1175,22 @@ html, body {
   gap: 10px;
 }
 
-@media (max-width: 440px) {
-  .stage { padding: 10px; }
+@media (max-width: 520px) {
+  .stage { padding: 8px; }
   .landing-card { padding: 18px 14px 14px; }
-  .game-layout { gap: 10px; }
-  .choice-btn { padding: 10px 8px; }
+  .game-layout {
+    height: calc(100dvh - 16px);
+    gap: 6px;
+  }
+  .hud-card { padding: 9px 11px 8px; }
+  .case-prompt { font-size: 16.5px; margin-bottom: 8px; line-height: 1.28; }
+  .dock-card { padding: 9px 11px 10px; }
+  .choice-btn { padding: 7px 6px; }
+  .choice-emoji { font-size: 19px; }
+  .choice-text { font-size: 15px; }
+  .choice-sub { display: none; }
+  .slider-block { margin-bottom: 8px; padding: 7px 9px 6px; }
+  .btn-primary, .btn-secondary { padding: 10px 12px; font-size: 15px; }
+  .open-stage-spacer { min-height: 155px; }
   .category-grid { grid-template-columns: 1fr; }
 }
