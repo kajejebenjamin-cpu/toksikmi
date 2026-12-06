@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Toksik mi? · Günlük Türkçe ilişki radar oyunu</title>
+  <meta name="description" content="Toksik mi? Normal mi, yoksa bildiğin toksik mi? Günün 5 vakasında kararını ver, Türkiye'nin yüzdesini tahmin et!" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="sceneCanvas" aria-hidden="true"></canvas>
+
+  <div class="top-controls" id="landingControls">
+    <button class="icon-btn" id="sfxToggleLanding" aria-label="Ses efektleri" aria-pressed="true" title="Ses efektleri">
+      🔊
+    </button>
+  </div>
+
+  <main class="stage">
+
+    <!-- ==================== LANDING SCREEN ==================== -->
+    <section id="landingScreen" class="card landing-card" aria-label="Ana menü">
+      <div class="brand-badge" aria-hidden="true">🚩</div>
+      <h1 class="brand-title">Toksik mi?</h1>
+      <p class="brand-motto">normal mi, yoksa bildiğin toksik mi?</p>
+
+      <!-- Optional 1-tap demographic selector for fun stats -->
+      <div class="demo-bar" aria-label="İstatistik profili (isteğe bağlı)">
+        <span class="demo-label">İstatistik için:</span>
+        <div class="demo-pills">
+          <button type="button" class="demo-pill" data-gender="kadin">Kadın</button>
+          <button type="button" class="demo-pill" data-gender="erkek">Erkek</button>
+          <button type="button" class="demo-pill active" data-gender="anon">Gizli</button>
+        </div>
+      </div>
+
+      <div class="mode-stack">
+        <button id="btnDaily" class="mode-btn mode-daily">
+          <div class="mode-btn-top">
+            <span class="mode-name">Günün Vakaları <span id="dailyNumber">#1</span></span>
+            <span class="mode-pill" id="dailyStatusPill">GÜNLÜK</span>
+          </div>
+          <span class="mode-desc">Bugün herkes aynı 5 vakayı oyluyor. Günde bir kez oynanır.</span>
+        </button>
+
+        <button id="btnEndless" class="mode-btn mode-endless">
+          <div class="mode-btn-top">
+            <span class="mode-name">Sonsuz Mod</span>
+            <span class="mode-pill" id="poolCountPill">100+ VAKA</span>
+          </div>
+          <span class="mode-desc">Kategori seç veya karışık oyna. Gördüğün vakalar tekrar gelmez.</span>
+        </button>
+
+        <button id="btnDuel" class="mode-btn mode-duel">
+          <div class="mode-btn-top">
+            <span class="mode-name">Yan Yana Kapış</span>
+            <span class="mode-pill">2 KİŞİ</span>
+          </div>
+          <span class="mode-desc">Sevgilinle veya arkadaşınla aynı 5 vakada kimin radarı daha sağlam?</span>
+        </button>
+      </div>
+
+      <div class="accordion-group">
+        <details class="accordion">
+          <summary>Nasıl oynanır</summary>
+          <div class="accordion-body">
+            <p>Her oyunda <strong>5 günlük vaka</strong> gelir. Her vaka için <strong>25 saniyen</strong> var.</p>
+            <p>1. Önce kendi kararını ver: <strong>🚩 TOKSİK</strong> mi, <strong>💚 NORMAL</strong> mi? (Çoğunlukla uyuşursan <strong>+2 İçgüdü Bonusu</strong>!)</p>
+            <p>2. Ardından <strong>Türkiye'nin yüzde kaçının "TOKSİK" dediğini</strong> tahmin et (en fazla <strong>18 puan</strong>).</p>
+            <p>5 vaka sonunda <strong>65 puanı</strong> geçersen <em>Uyanık Gözlemci</em>, <strong>85 puanı</strong> geçersen <em>Toksik Dedektörü</em> olursun!</p>
+          </div>
+        </details>
+
+        <details class="accordion">
+          <summary>🚩 Vaka öner</summary>
+          <div class="accordion-body">
+            <form id="suggestForm" class="suggest-form">
+              <textarea id="suggestInput" rows="2" maxlength="180" placeholder="ör. İlk buluşmada eski sevgilisinin ne kadar iyi biri olduğunu anlattı"></textarea>
+              <div class="suggest-footer">
+                <span class="muted-note">Öneriler anonim saklanır. Gerçek isim yazma.</span>
+                <button type="submit" class="btn-small">Gönder</button>
+              </div>
+              <p id="suggestMsg" class="inline-feedback" hidden></p>
+            </form>
+          </div>
+        </details>
+      </div>
+
+      <footer class="landing-footer">
+        <span id="dailyCountdownText">Yeni vakalar gece 00:00'da</span>
+        <span>·</span>
+        <span>Üyeliksiz &amp; Anonim</span>
+      </footer>
+    </section>
+
+    <!-- ==================== CATEGORY PICKER (ENDLESS) ==================== -->
+    <section id="categoryScreen" class="card duel-card" hidden aria-label="Sonsuz Mod Kategori Seçimi">
+      <h2 class="section-title">Kategori Seç</h2>
+      <p class="section-sub">Hangi alandaki toksiklik radarını test etmek istersin?</p>
+
+      <div id="categoryGrid" class="category-grid"></div>
+
+      <div class="duel-actions">
+        <button id="btnCancelCategory" class="btn-secondary">Ana sayfa</button>
+      </div>
+    </section>
+
+    <!-- ==================== DUEL SETUP SCREEN ==================== -->
+    <section id="duelSetupScreen" class="card duel-card" hidden aria-label="2 Kişilik Kapışma Kurulumu">
+      <h2 class="section-title">Yan Yana Kapış</h2>
+      <p class="section-sub">Aynı 5 vaka, iki farklı radar. Sırayla oynayın, sonunda uyumunuzu görün.</p>
+
+      <div class="duel-inputs">
+        <label class="field-label">
+          1. Oyuncu
+          <input type="text" id="p1Name" class="text-input" placeholder="ör. Ece" maxlength="16" value="1. Oyuncu" />
+        </label>
+        <label class="field-label">
+          2. Oyuncu
+          <input type="text" id="p2Name" class="text-input" placeholder="ör. Mert" maxlength="16" value="2. Oyuncu" />
+        </label>
+      </div>
+
+      <div class="duel-actions">
+        <button id="btnStartDuel" class="btn-primary btn-red">Kapışmayı Başlat</button>
+        <button id="btnCancelDuel" class="btn-secondary">Ana sayfa</button>
+      </div>
+    </section>
+
+    <!-- ==================== IN-GAME SCREEN ==================== -->
+    <section id="gameScreen" class="game-layout" hidden aria-label="Oyun ekranı">
+      <header class="card hud-card">
+        <div class="hud-row">
+          <div class="hud-left">
+            <span class="hud-badge" id="roundLabel">Vaka 1/5</span>
+            <span class="hud-mode" id="modeLabel">GÜNÜN VAKALARI</span>
+          </div>
+          <div class="hud-right">
+            <span class="hud-timer" id="timerLabel">25 sn</span>
+            <span class="hud-score" id="scoreLabel">0 p</span>
+            <button id="btnExitGame" class="mini-btn" title="Ana sayfaya dön">Çık</button>
+            <button id="sfxToggleGame" class="mini-btn" aria-label="Ses efektleri" aria-pressed="true">🔊</button>
+          </div>
+        </div>
+
+        <div class="radar-track-wrap">
+          <div class="radar-track">
+            <div class="radar-fill" id="radarFill" style="width: 0%"></div>
+            <div class="radar-mark" style="left: 65%"></div>
+            <div class="radar-mark mark-gold" style="left: 85%"></div>
+          </div>
+          <div class="radar-labels">
+            <span>0</span>
+            <span style="left: 65%">65: Uyanık</span>
+            <span style="left: 85%">85: Dedektör</span>
+          </div>
+        </div>
+
+        <div id="duelTurnBanner" class="duel-turn-banner" hidden>
+          Sıra: <strong id="duelActivePlayer">1. Oyuncu</strong> (Diğer oyuncu ekrana bakmasın!)
+        </div>
+
+        <div class="case-meta-row">
+          <span class="case-tag" id="caseCategory">İLK BULUŞMA</span>
+          <span class="vote-count" id="caseVoteCount">📊 1.240 oy</span>
+        </div>
+        <h2 class="case-prompt" id="casePrompt">Vaka yükleniyor...</h2>
+
+        <div class="timer-bar-bg">
+          <div class="timer-bar-fill" id="timerBarFill" style="width: 100%"></div>
+        </div>
+      </header>
+
+      <!-- Animated Date-Table Mini Stage (bridges question & controls like koyun.online) -->
+      <div class="date-stage-wrap">
+        <canvas id="dateStageCanvas" width="560" height="175" aria-hidden="true"></canvas>
+        <div id="canvasOverlayMsg" class="canvas-pill" hidden></div>
+      </div>
+
+      <div class="card dock-card" id="interactionDock">
+        <!-- Playing Phase -->
+        <div id="playPhase">
+          <div class="choice-row">
+            <button id="btnChoiceRun" class="choice-btn choice-run" type="button">
+              <span class="choice-emoji">🚩</span>
+              <span class="choice-text">TOKSİK</span>
+              <span class="choice-sub">Kırmızı bayrak</span>
+            </button>
+            <button id="btnChoiceStay" class="choice-btn choice-stay" type="button">
+              <span class="choice-emoji">💚</span>
+              <span class="choice-text">NORMAL</span>
+              <span class="choice-sub">Abartmayalım</span>
+            </button>
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-header">
+              <span>Türkiye'nin yüzde kaçı <strong>TOKSİK</strong> demiştir?</span>
+              <span class="slider-value" id="sliderValueDisplay">%50</span>
+            </div>
+            <input type="range" id="guessSlider" class="guess-slider" min="0" max="100" value="50" step="1" />
+            <div class="slider-scale">
+              <span>%0 (Tamamen normal)</span>
+              <span>%50</span>
+              <span>%100 (Kesin toksik)</span>
+            </div>
+          </div>
+
+          <button id="btnLockAnswer" class="btn-primary btn-lock" disabled>
+            Önce TOKSİK veya NORMAL seç
+          </button>
+        </div>
+
+        <!-- Reveal Phase -->
+        <div id="revealPhase" hidden>
+          <div class="reveal-header">
+            <div class="reveal-score-group">
+              <span class="reveal-points" id="revealPoints">+18 p</span>
+              <span class="bonus-chip" id="bonusChip" hidden>+2 içgüdü</span>
+            </div>
+            <span class="reveal-diff" id="revealDiff">Tahminin %78 · Gerçek %82</span>
+          </div>
+
+          <!-- Controversial / Gender Split Special Tag -->
+          <div id="specialBanner" class="special-banner" hidden></div>
+
+          <div class="result-bar-wrap">
+            <div class="result-bar-run" id="resultBarRun" style="width: 82%">
+              <span>🚩 %82 TOKSİK</span>
+            </div>
+            <div class="result-bar-stay" id="resultBarStay" style="width: 18%">
+              <span>💚 %18</span>
+            </div>
+            <div class="guess-pin" id="guessPin" style="left: 78%" title="Senin tahminin">
+              <span>SEN</span>
+            </div>
+          </div>
+
+          <!-- Women vs Men Breakdown Strip -->
+          <div class="gender-strip" id="genderStrip">
+            <span>👩 Kadınlar: <strong id="womenPct">%88</strong> toksik</span>
+            <span class="gender-sep">·</span>
+            <span>👨 Erkekler: <strong id="menPct">%72</strong> toksik</span>
+          </div>
+
+          <p class="reveal-roast" id="revealRoast">Yorum burada görünecek.</p>
+
+          <button id="btnNextRound" class="btn-primary btn-green">Sonraki Vaka →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== DUEL HANDOFF ==================== -->
+    <section id="duelHandoffScreen" class="card handoff-card" hidden aria-label="Sıra değişimi">
+      <div class="handoff-emoji">🔄</div>
+      <h2 class="section-title" id="handoffTitle">Sıra 2. Oyuncuda</h2>
+      <p class="section-sub" id="handoffSub">1. Oyuncu kararını kilitledi. Şimdi aynı vaka için sıra sende!</p>
+      <button id="btnReadyHandoff" class="btn-primary btn-red">Hazırım, Göster</button>
+    </section>
+
+    <!-- ==================== SUMMARY SCREEN ==================== -->
+    <section id="summaryScreen" class="card summary-card" hidden aria-label="Oyun sonucu">
+      <div class="summary-badge" id="summaryBadge">👑</div>
+      <div class="summary-score-line" id="summaryScoreLine">Toplam 88 / 100 puan</div>
+      <h2 class="summary-rank" id="summaryRank">Toksik Dedektörü</h2>
+      <p class="summary-desc" id="summaryDesc">Gözünden hiçbir kırmızı bayrak kaçmıyor.</p>
+      <p class="summary-trait" id="summaryTrait">4/5 TOKSİK · Temkinli ve seçici</p>
+
+      <div id="duelSummaryBox" class="duel-summary-box" hidden></div>
+
+      <div class="emoji-grid" id="summaryEmojiGrid" aria-label="Tur skorları"></div>
+      <div class="emoji-legend">
+        ⬜ 0–7 p · 🟨 8–13 p · 🟧 14–17 p · 🟩 18–20 p
+      </div>
+
+      <details class="accordion breakdown-accordion">
+        <summary>5 Vakanın Özeti</summary>
+        <div id="summaryBreakdown" class="breakdown-list"></div>
+      </details>
+
+      <div class="summary-actions">
+        <button id="btnShareText" class="btn-primary btn-red">Paylaş</button>
+        <button id="btnShareStory" class="btn-primary btn-story">📸 Hikâye</button>
+        <button id="btnPlayAgain" class="btn-primary btn-green">Tekrar oyna</button>
+        <button id="btnBackHome" class="btn-secondary">Ana sayfa</button>
+      </div>
+
+      <p id="shareToast" class="inline-feedback" hidden>Sonuç panoya kopyalandı!</p>
+    </section>
+
+  </main>
+
+  <script src="cases.js"></script>
+  <script src="sound.js"></script>
+  <script src="scene.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
