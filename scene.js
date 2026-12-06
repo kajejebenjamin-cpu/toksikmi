@@ -514,6 +514,17 @@ const Scene = (() => {
     ctx.fillStyle = "#ffd166";
     ctx.fillRect(fx + 8, fy - 4, 4, 3); ctx.fillRect(fx + 15, fy - 4, 4, 3); ctx.fillRect(fx + 22, fy - 4, 4, 3);
 
+    // Soft drifting sunset clouds across sky
+    ctx.fillStyle = "rgba(255, 214, 178, 0.2)";
+    for (let c = 0; c < 3; c++) {
+      const cx = ((t * (9 + c * 3.5) + c * w * 0.36) % (w + 260)) - 130;
+      const cy = horizonY * (0.24 + c * 0.16);
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 74 + c * 18, 16, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + 34, cy - 7, 42, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     // Continuous gliding Istanbul seagulls across the sunset sky
     ctx.strokeStyle = "rgba(42, 22, 34, 0.72)";
     ctx.lineWidth = 1.8;
@@ -629,16 +640,21 @@ const Scene = (() => {
     ctx.translate(tableX, groundY);
     ctx.scale(s, s);
 
-    // Striped Café Umbrella
+    // Striped Café Umbrella gently swaying in evening Bosphorus breeze
+    const umbSway = Math.sin(t * 2.1) * 0.025;
+    ctx.save();
+    ctx.translate(16, -10);
+    ctx.rotate(umbSway);
     ctx.fillStyle = "#3a2319";
-    ctx.fillRect(14, -112, 4, 122);
+    ctx.fillRect(-2, -102, 4, 122);
     ctx.strokeStyle = "#22130e";
     ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(16, -104, 58, Math.PI, 0); ctx.closePath();
+    ctx.beginPath(); ctx.arc(0, -94, 58, Math.PI, 0); ctx.closePath();
     ctx.fillStyle = "#c8372d"; ctx.fill(); ctx.stroke();
     ctx.fillStyle = "#f7f1e3";
-    ctx.beginPath(); ctx.moveTo(16, -162); ctx.lineTo(-12, -104); ctx.lineTo(4, -104); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(16, -162); ctx.lineTo(28, -104); ctx.lineTo(44, -104); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0, -152); ctx.lineTo(-28, -94); ctx.lineTo(-12, -94); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0, -152); ctx.lineTo(12, -94); ctx.lineTo(28, -94); ctx.closePath(); ctx.fill();
+    ctx.restore();
 
     // Table shadow & base
     ctx.fillStyle = "rgba(12, 6, 4, 0.42)";
@@ -656,11 +672,21 @@ const Scene = (() => {
     }
     ctx.strokeRect(-36, ty, 72, 21);
 
-    // Candle
+    // Candle + continuous rising coffee steam wisps
     const flick = Math.sin(t * 12) * 1.2;
     ctx.fillStyle = "#fff5dc"; ctx.fillRect(-3, ty - 12, 6, 12);
     ctx.fillStyle = "#ffb703";
     ctx.beginPath(); ctx.ellipse(flick * 0.3, ty - 16, 2.8, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(255, 248, 232, 0.45)";
+    ctx.lineWidth = 1.6;
+    for (let st = 0; st < 2; st++) {
+      const sOff = (t * 15 + st * 14) % 24;
+      const sx = -20 + st * 40;
+      ctx.beginPath();
+      ctx.moveTo(sx, ty - 6 - sOff * 0.35);
+      ctx.quadraticCurveTo(sx + Math.sin(t * 3 + st) * 4, ty - 16 - sOff * 0.5, sx, ty - 26 - sOff * 0.6);
+      ctx.stroke();
+    }
 
     // Planted round flags/hearts
     tableMarkers.slice(-5).forEach((m, i) => {
@@ -677,16 +703,33 @@ const Scene = (() => {
       }
     });
 
-    // Real Illustrated Date Character Sprite (NO artificial "KARŞI" label!)
+    // Real Illustrated Date Character Sprite — lively continuous phone-scrolling motion + floating notifications!
     const shake = stageMood === "reveal_toxic" ? Math.sin(t * 26) * 2.5 : 0;
-    const breathe = Math.sin(t * 2.4 + 1.2) * 1.4;
+    const scrollBob = Math.sin(t * 4.2) * 2.4;
+    const scrollTilt = Math.sin(t * 2.8) * 0.032;
     if (sprites.date) {
       const dh = 114;
       const dw = (sprites.date.width / sprites.date.height) * dh;
       ctx.fillStyle = "rgba(12, 6, 4, 0.38)";
       ctx.beginPath(); ctx.ellipse(46, 16, 26, 7, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.drawImage(sprites.date, 46 - dw / 2 + shake, 19 - dh + breathe, dw, dh);
+      ctx.save();
+      ctx.translate(46 + shake, 19);
+      ctx.rotate(scrollTilt);
+      ctx.drawImage(sprites.date, -dw / 2, -dh + scrollBob, dw, dh);
+      ctx.restore();
     }
+    // Continuous floating phone notifications (💬, ❤️, 🔔) rising from his scrolling phone!
+    const notifs = ["💬", "❤️", "🔔"];
+    notifs.forEach((em, idx) => {
+      const cycle = ((t * 0.45 + idx * 0.33) % 1);
+      const ny = -48 - cycle * 42;
+      const nx = 22 + Math.sin(t * 3 + idx * 2) * 7;
+      ctx.save();
+      ctx.globalAlpha = cycle < 0.2 ? cycle * 5 : (1 - cycle) * 1.1;
+      ctx.font = "12px Georgia";
+      ctx.fillText(em, nx, ny);
+      ctx.restore();
+    });
     if (stageMood === "reveal_toxic") {
       ctx.font = "16px Georgia";
       ctx.fillText("💧", 64, -76 + (t * 16 % 12));
