@@ -13,6 +13,8 @@
   };
 
   const landingControls = document.getElementById("landingControls");
+  const musicToggleLanding = document.getElementById("musicToggleLanding");
+  const musicToggleGame = document.getElementById("musicToggleGame");
   const sfxToggleLanding = document.getElementById("sfxToggleLanding");
   const sfxToggleGame = document.getElementById("sfxToggleGame");
 
@@ -121,15 +123,26 @@
   }
 
   function syncAudioButtons() {
-    const on = SoundFX.isEnabled();
+    const sfxOn = SoundFX.isEnabled();
     [sfxToggleLanding, sfxToggleGame].forEach((btn) => {
-      btn.setAttribute("aria-pressed", String(on));
-      btn.textContent = on ? "🔊" : "🔇";
+      btn.setAttribute("aria-pressed", String(sfxOn));
+      btn.textContent = sfxOn ? "🔊" : "🔇";
+    });
+    const musOn = SoundFX.isMusicEnabled();
+    [musicToggleLanding, musicToggleGame].forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(musOn));
+      btn.style.opacity = musOn ? "1" : "0.48";
     });
   }
 
   function toggleAudio() {
     SoundFX.setEnabled(!SoundFX.isEnabled());
+    syncAudioButtons();
+    if (SoundFX.isEnabled()) SoundFX.click();
+  }
+
+  function toggleMusic() {
+    SoundFX.setMusicEnabled(!SoundFX.isMusicEnabled());
     syncAudioButtons();
     if (SoundFX.isEnabled()) SoundFX.click();
   }
@@ -780,6 +793,8 @@
   // ==================== EVENT LISTENERS ====================
   sfxToggleLanding.addEventListener("click", toggleAudio);
   sfxToggleGame.addEventListener("click", toggleAudio);
+  musicToggleLanding.addEventListener("click", toggleMusic);
+  musicToggleGame.addEventListener("click", toggleMusic);
 
   demoPills.forEach((pill) => {
     pill.addEventListener("click", () => {

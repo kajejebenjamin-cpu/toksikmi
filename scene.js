@@ -389,240 +389,491 @@ const Scene = (() => {
   function drawDateStage() {
     if (!sctx || !stageCanvas) return;
     const sw = 560;
-    const sh = 158;
+    const sh = 186;
     if (stageCanvas.width !== sw || stageCanvas.height !== sh) {
       stageCanvas.width = sw;
       stageCanvas.height = sh;
     }
 
-    // Smoothly slide SEN away from table as toxic flags accumulate
     escapeStep += (targetEscape - escapeStep) * 0.08;
 
-    // Warm dusk café window backdrop
-    const bg = sctx.createLinearGradient(0, 0, 0, sh);
-    bg.addColorStop(0, "#46283c");
-    bg.addColorStop(0.55, "#b8644f");
-    bg.addColorStop(0.62, "#f0b46b");
-    bg.addColorStop(0.63, "#3c241d");
-    bg.addColorStop(1, "#2a1813");
-    sctx.fillStyle = bg;
-    sctx.fillRect(0, 0, sw, sh);
+    // 1. Deep Istanbul twilight sky & Bosphorus water
+    const sky = sctx.createLinearGradient(0, 0, 0, sh * 0.68);
+    sky.addColorStop(0, "#1f142c");
+    sky.addColorStop(0.45, "#592f4c");
+    sky.addColorStop(0.85, "#c56950");
+    sky.addColorStop(1, "#f4b972");
+    sctx.fillStyle = sky;
+    sctx.fillRect(0, 0, sw, sh * 0.68);
 
-    // Subtle red alert tint when toxic selected/revealed
-    if (stageMood === "toxic" || stageMood === "reveal_toxic") {
-      sctx.fillStyle = "rgba(210, 42, 34, 0.16)";
-      sctx.fillRect(0, 0, sw, sh);
-    } else if (stageMood === "normal" || stageMood === "reveal_normal") {
-      sctx.fillStyle = "rgba(63, 145, 82, 0.12)";
-      sctx.fillRect(0, 0, sw, sh);
-    }
-
-    // Mini café string lights across top
-    sctx.strokeStyle = "rgba(28, 16, 18, 0.65)";
-    sctx.lineWidth = 1.5;
-    sctx.beginPath();
-    sctx.moveTo(0, 10);
-    sctx.quadraticCurveTo(sw / 2, 32, sw, 10);
-    sctx.stroke();
-    for (let i = 1; i <= 7; i++) {
-      const u = i / 8;
-      const lx = sw * u;
-      const ly = (1 - u) * (1 - u) * 10 + 2 * (1 - u) * u * 32 + u * u * 10;
-      sctx.fillStyle = "rgba(255, 232, 165, 0.9)";
+    // Twinkling stars in upper sky
+    for (let i = 0; i < 14; i++) {
+      const sx = (i * 47 + 23) % sw;
+      const sy = 10 + ((i * 29) % 42);
+      const alpha = 0.35 + Math.sin(t * 2.5 + i) * 0.35;
+      sctx.fillStyle = `rgba(255, 246, 220, ${alpha})`;
       sctx.beginPath();
-      sctx.arc(lx, ly + 4, 3.2, 0, Math.PI * 2);
+      sctx.arc(sx, sy, i % 3 === 0 ? 1.5 : 1, 0, Math.PI * 2);
       sctx.fill();
     }
 
-    // Café table in center
-    const tableCenterX = sw * 0.52;
-    const tableTopY = 104;
-    sctx.fillStyle = "#7a472e";
-    sctx.strokeStyle = "#241610";
-    sctx.lineWidth = 2.5;
+    // Distant Bosphorus Bridge silhouette with glowing suspension lights
+    const bridgeY = 92;
+    sctx.strokeStyle = "rgba(38, 22, 38, 0.85)";
+    sctx.lineWidth = 3;
+    // Two bridge towers
+    [185, 375].forEach((tx) => {
+      sctx.beginPath();
+      sctx.moveTo(tx, bridgeY + 12);
+      sctx.lineTo(tx, bridgeY - 40);
+      sctx.moveTo(tx + 9, bridgeY + 12);
+      sctx.lineTo(tx + 9, bridgeY - 40);
+      sctx.moveTo(tx, bridgeY - 26);
+      sctx.lineTo(tx + 9, bridgeY - 26);
+      sctx.stroke();
+    });
+    // Suspension cables
+    sctx.lineWidth = 1.6;
     sctx.beginPath();
-    sctx.roundRect(tableCenterX - 78, tableTopY, 156, 16, 6);
+    sctx.moveTo(110, bridgeY + 4);
+    sctx.quadraticCurveTo(150, bridgeY - 8, 189, bridgeY - 38);
+    sctx.quadraticCurveTo(284, bridgeY + 4, 379, bridgeY - 38);
+    sctx.quadraticCurveTo(420, bridgeY - 8, 460, bridgeY + 4);
+    sctx.stroke();
+    // Deck line & animated bridge lights
+    sctx.fillStyle = "#2b1929";
+    sctx.fillRect(90, bridgeY + 2, 390, 4);
+    for (let bx = 120; bx <= 440; bx += 22) {
+      const pulse = 0.55 + Math.sin(t * 2 + bx * 0.05) * 0.35;
+      sctx.fillStyle = bx % 44 === 0 ? `rgba(255, 110, 120, ${pulse})` : `rgba(255, 220, 145, ${pulse})`;
+      sctx.beginPath();
+      sctx.arc(bx, bridgeY, 1.7, 0, Math.PI * 2);
+      sctx.fill();
+    }
+
+    // Bosphorus water band + shimmering lights
+    const sea = sctx.createLinearGradient(0, 96, 0, 122);
+    sea.addColorStop(0, "#4b2b42");
+    sea.addColorStop(1, "#2a1929");
+    sctx.fillStyle = sea;
+    sctx.fillRect(0, 96, sw, 28);
+
+    // Passing illuminated ferry (vapur)
+    const vx = ((t * 16) % (sw + 80)) - 40;
+    sctx.fillStyle = "#1d121d";
+    sctx.fillRect(vx, 108, 28, 5);
+    sctx.fillStyle = "#f7ead0";
+    sctx.fillRect(vx + 4, 103, 19, 5);
+    sctx.fillStyle = "#ffd166";
+    sctx.fillRect(vx + 7, 105, 3, 2);
+    sctx.fillRect(vx + 13, 105, 3, 2);
+    sctx.fillRect(vx + 18, 105, 3, 2);
+
+    // 2. Cozy wooden café terrace floor & balcony parapet
+    sctx.fillStyle = "#3a221c";
+    sctx.fillRect(0, 120, sw, sh - 120);
+    // Floor plank lines
+    sctx.strokeStyle = "rgba(22, 11, 8, 0.45)";
+    sctx.lineWidth = 1.2;
+    for (let fy = 134; fy < sh; fy += 14) {
+      sctx.beginPath();
+      sctx.moveTo(0, fy);
+      sctx.lineTo(sw, fy);
+      sctx.stroke();
+    }
+    // Balcony ledge
+    sctx.fillStyle = "#563428";
+    sctx.strokeStyle = "#22130e";
+    sctx.lineWidth = 2;
+    sctx.fillRect(0, 116, sw, 9);
+    sctx.strokeRect(0, 116, sw, 9);
+
+    // Cute potted olive/monstera plant on far right corner
+    sctx.fillStyle = "#b55239";
+    sctx.strokeStyle = "#22130e";
+    sctx.lineWidth = 1.8;
+    sctx.beginPath();
+    sctx.moveTo(516, 168);
+    sctx.lineTo(546, 168);
+    sctx.lineTo(550, 144);
+    sctx.lineTo(512, 144);
+    sctx.closePath();
     sctx.fill();
     sctx.stroke();
-    // Table leg
-    sctx.fillStyle = "#3f2419";
-    sctx.fillRect(tableCenterX - 8, tableTopY + 16, 16, 38);
-
-    // Two mini steaming tea glasses on the café table
-    [tableCenterX - 42, tableCenterX + 42].forEach((gx, idx) => {
-      sctx.fillStyle = "#b53320";
-      sctx.strokeStyle = "#241610";
-      sctx.lineWidth = 1.5;
+    sctx.fillStyle = "#3c7a49";
+    [[-12, -16], [0, -24], [12, -15], [-6, -28], [8, -26]].forEach(([dx, dy]) => {
       sctx.beginPath();
-      sctx.roundRect(gx - 6, tableTopY - 14, 12, 14, 3);
+      sctx.ellipse(531 + dx, 144 + dy, 9, 5, dx * 0.05, 0, Math.PI * 2);
       sctx.fill();
-      sctx.stroke();
-      // Steam
-      sctx.strokeStyle = "rgba(255, 245, 225, 0.45)";
-      const stOff = (t * 14 + idx * 12) % 16;
-      sctx.beginPath();
-      sctx.moveTo(gx, tableTopY - 16 - stOff * 0.3);
-      sctx.lineTo(gx + Math.sin(t * 3 + idx) * 3, tableTopY - 26 - stOff * 0.4);
       sctx.stroke();
     });
 
-    // Planted mini flags/hearts on the table from completed rounds
+    // Cute Istanbul tabby cat sitting on the balcony ledge (right side) with swishing tail
+    const cx = 486;
+    const cy = 115;
+    sctx.strokeStyle = "#d98c45";
+    sctx.lineWidth = 3.5;
+    sctx.lineCap = "round";
+    sctx.beginPath();
+    sctx.moveTo(cx + 8, cy - 3);
+    sctx.quadraticCurveTo(cx + 22, cy - 8 + Math.sin(t * 3) * 5, cx + 18, cy - 19);
+    sctx.stroke();
+    sctx.fillStyle = "#e0944b";
+    sctx.strokeStyle = "#22130e";
+    sctx.lineWidth = 1.6;
+    sctx.beginPath();
+    sctx.ellipse(cx, cy - 8, 10, 8, 0, 0, Math.PI * 2);
+    sctx.fill();
+    sctx.stroke();
+    sctx.beginPath();
+    sctx.arc(cx - 2, cy - 18, 6.5, 0, Math.PI * 2);
+    sctx.fill();
+    sctx.stroke();
+    // Ears
+    sctx.beginPath();
+    sctx.moveTo(cx - 7, cy - 22); sctx.lineTo(cx - 6, cy - 28); sctx.lineTo(cx - 2, cy - 24);
+    sctx.moveTo(cx, cy - 24); sctx.lineTo(cx + 3, cy - 28); sctx.lineTo(cx + 4, cy - 22);
+    sctx.fill();
+
+    // Warm "ÇIKIŞ ←" wooden café exit sign on the far left (destination when escaping!)
+    const exitGlow = escapeStep > 1.5 ? 0.95 : 0.65;
+    sctx.fillStyle = `rgba(200, 55, 45, ${exitGlow})`;
+    sctx.strokeStyle = "#22130e";
+    sctx.lineWidth = 2;
+    sctx.beginPath();
+    sctx.roundRect(10, 62, 58, 22, 6);
+    sctx.fill();
+    sctx.stroke();
+    sctx.fillStyle = "#fffdf8";
+    sctx.font = "bold 10px system-ui, sans-serif";
+    sctx.textAlign = "center";
+    sctx.fillText("← ÇIKIŞ", 39, 77);
+
+    // Mood atmospheric tint
+    if (stageMood === "toxic" || stageMood === "reveal_toxic") {
+      sctx.fillStyle = "rgba(215, 40, 34, 0.14)";
+      sctx.fillRect(0, 0, sw, sh);
+    } else if (stageMood === "normal" || stageMood === "reveal_normal") {
+      sctx.fillStyle = "rgba(63, 155, 86, 0.11)";
+      sctx.fillRect(0, 0, sw, sh);
+    }
+
+    // Overhead warm fairy string lights with glow halos
+    sctx.strokeStyle = "rgba(26, 15, 18, 0.7)";
+    sctx.lineWidth = 1.5;
+    sctx.beginPath();
+    sctx.moveTo(-4, 12);
+    sctx.quadraticCurveTo(sw * 0.5, 38, sw + 4, 12);
+    sctx.stroke();
+    for (let i = 1; i <= 8; i++) {
+      const u = i / 9;
+      const lx = -4 + (sw + 8) * u;
+      const ly = (1 - u) * (1 - u) * 12 + 2 * (1 - u) * u * 38 + u * u * 12;
+      const halo = sctx.createRadialGradient(lx, ly + 4, 1, lx, ly + 4, 15);
+      halo.addColorStop(0, "rgba(255, 232, 150, 0.85)");
+      halo.addColorStop(1, "rgba(255, 195, 95, 0)");
+      sctx.fillStyle = halo;
+      sctx.beginPath();
+      sctx.arc(lx, ly + 4, 15, 0, Math.PI * 2);
+      sctx.fill();
+      sctx.fillStyle = "#fff8dc";
+      sctx.beginPath();
+      sctx.arc(lx, ly + 4, 3, 0, Math.PI * 2);
+      sctx.fill();
+    }
+
+    // 3. Bistro Table with Red-Cream Checkered Tablecloth & Flickering Candle
+    const tx = sw * 0.52;
+    const ty = 122;
+
+    // Table base/leg
+    sctx.fillStyle = "#2b1812";
+    sctx.fillRect(tx - 6, ty + 20, 12, 44);
+    sctx.beginPath();
+    sctx.ellipse(tx, ty + 64, 34, 7, 0, 0, Math.PI * 2);
+    sctx.fill();
+
+    // Checkered tablecloth drape
+    sctx.fillStyle = "#f7f1e3";
+    sctx.strokeStyle = "#241610";
+    sctx.lineWidth = 2.2;
+    sctx.beginPath();
+    sctx.roundRect(tx - 78, ty, 156, 26, [8, 8, 4, 4]);
+    sctx.fill();
+    sctx.stroke();
+    // Red checker pattern on cloth
+    sctx.fillStyle = "#c8372d";
+    for (let cx2 = tx - 72; cx2 < tx + 72; cx2 += 24) {
+      sctx.fillRect(cx2, ty + 2, 12, 11);
+      sctx.fillRect(cx2 + 12, ty + 13, 12, 11);
+    }
+    sctx.strokeRect(tx - 78, ty, 156, 26);
+
+    // Center flickering bistro candle + warm glow
+    const flicker = Math.sin(t * 11) * 1.4;
+    const candleGlow = sctx.createRadialGradient(tx, ty - 16, 2, tx, ty - 16, 36);
+    candleGlow.addColorStop(0, "rgba(255, 224, 130, 0.55)");
+    candleGlow.addColorStop(1, "rgba(255, 170, 70, 0)");
+    sctx.fillStyle = candleGlow;
+    sctx.beginPath();
+    sctx.arc(tx, ty - 16, 36, 0, Math.PI * 2);
+    sctx.fill();
+
+    sctx.fillStyle = "#fff5dc";
+    sctx.strokeStyle = "#241610";
+    sctx.lineWidth = 1.5;
+    sctx.fillRect(tx - 4, ty - 14, 8, 14);
+    sctx.strokeRect(tx - 4, ty - 14, 8, 14);
+    // Flame
+    sctx.fillStyle = "#ffb703";
+    sctx.beginPath();
+    sctx.ellipse(tx + flicker * 0.3, ty - 19, 3.2, 5.5, 0, 0, Math.PI * 2);
+    sctx.fill();
+
+    // Two Turkish coffee cups + saucers on table
+    [tx - 46, tx + 46].forEach((gx, idx) => {
+      sctx.fillStyle = "#f7f1e3";
+      sctx.strokeStyle = "#241610";
+      sctx.lineWidth = 1.5;
+      sctx.beginPath();
+      sctx.ellipse(gx, ty + 1, 13, 3.5, 0, 0, Math.PI * 2);
+      sctx.fill();
+      sctx.stroke();
+      sctx.beginPath();
+      sctx.roundRect(gx - 7, ty - 11, 14, 12, [2, 2, 5, 5]);
+      sctx.fill();
+      sctx.stroke();
+      // Rising coffee steam
+      sctx.strokeStyle = "rgba(255, 248, 232, 0.5)";
+      const st = (t * 14 + idx * 11) % 16;
+      sctx.beginPath();
+      sctx.moveTo(gx, ty - 13 - st * 0.3);
+      sctx.quadraticCurveTo(gx + Math.sin(t * 3 + idx) * 4, ty - 20 - st * 0.4, gx, ty - 27 - st * 0.4);
+      sctx.stroke();
+    });
+
+    // Planted round flags/hearts along the table edge
     stageFlags.forEach((fType, i) => {
-      const fx = tableCenterX - 24 + i * 12;
-      const sway = Math.sin(t * 3.5 + i) * 2;
+      const fx = tx - 30 + i * 15;
+      const sway = Math.sin(t * 3.8 + i) * 2.5;
       sctx.strokeStyle = "#241610";
       sctx.lineWidth = 2;
       sctx.beginPath();
-      sctx.moveTo(fx, tableTopY);
-      sctx.lineTo(fx, tableTopY - 22);
+      sctx.moveTo(fx, ty);
+      sctx.lineTo(fx, ty - 25);
       sctx.stroke();
       if (fType === "toxic") {
-        sctx.fillStyle = "#d9382e";
+        sctx.fillStyle = "#e0352b";
         sctx.beginPath();
-        sctx.moveTo(fx, tableTopY - 22);
-        sctx.lineTo(fx + 14 + sway, tableTopY - 17);
-        sctx.lineTo(fx, tableTopY - 12);
+        sctx.moveTo(fx, ty - 25);
+        sctx.lineTo(fx + 14 + sway, ty - 20);
+        sctx.lineTo(fx, ty - 15);
         sctx.closePath();
         sctx.fill();
       } else {
         sctx.fillStyle = "#4ca35c";
         sctx.beginPath();
-        sctx.arc(fx, tableTopY - 22, 4.5, 0, Math.PI * 2);
+        sctx.arc(fx, ty - 25, 4.8, 0, Math.PI * 2);
         sctx.fill();
       }
     });
 
-    // ===== LEFT CHARACTER: SEN (slides left as toxic cases add up!) =====
-    const senBaseX = 165 - escapeStep * 18 - (stageMood === "toxic" ? 14 : 0);
-    const bob = Math.sin(t * 2.8) * 1.8;
-    const senY = 82 + bob;
+    // ===== 4. LEFT CHARACTER: SEN (with chair, red scarf, blinking eyes, sliding toward ÇIKIŞ!) =====
+    const senX = 172 - escapeStep * 19 - (stageMood === "toxic" ? 14 : 0);
+    const bob = Math.sin(t * 2.6) * 1.6;
+    const senY = 96 + bob;
+    const isBlinking = Math.sin(t * 1.9) > 0.96;
 
-    // Dashed escape trail if SEN moved away
-    if (escapeStep > 0.3) {
-      sctx.strokeStyle = "rgba(247, 241, 227, 0.55)";
-      sctx.setLineDash([4, 4]);
+    // Skid marks on floor when scooting back
+    if (escapeStep > 0.25) {
+      sctx.strokeStyle = "rgba(247, 241, 227, 0.48)";
+      sctx.setLineDash([5, 4]);
       sctx.lineWidth = 2;
       sctx.beginPath();
-      sctx.moveTo(senBaseX + 22, 132);
-      sctx.lineTo(185, 132);
+      sctx.moveTo(senX + 18, 166);
+      sctx.lineTo(188, 166);
       sctx.stroke();
       sctx.setLineDash([]);
     }
 
-    // SEN body (cream/red scarf nod to playful Turkish editorial style)
-    sctx.fillStyle = "#f2d6b3";
+    // Café chair backrest behind SEN
     sctx.strokeStyle = "#241610";
-    sctx.lineWidth = 2.5;
-    // Torso
-    sctx.fillStyle = stageMood === "toxic" || stageMood === "reveal_toxic" ? "#c8372d" : "#3f7d4c";
+    sctx.lineWidth = 4;
     sctx.beginPath();
-    sctx.roundRect(senBaseX - 18, senY + 14, 36, 44, 12);
+    sctx.moveTo(senX - 24, 168);
+    sctx.lineTo(senX - 24, 108);
+    sctx.stroke();
+
+    // SEN torso (warm cream sweater + signature red scarf!)
+    sctx.fillStyle = stageMood === "toxic" || stageMood === "reveal_toxic" ? "#b8322a" : "#3a7547";
+    sctx.strokeStyle = "#241610";
+    sctx.lineWidth = 2.4;
+    sctx.beginPath();
+    sctx.roundRect(senX - 19, senY + 18, 38, 46, 14);
     sctx.fill();
     sctx.stroke();
+
+    // Red scarf around neck
+    sctx.fillStyle = "#e03a2f";
+    sctx.beginPath();
+    sctx.roundRect(senX - 15, senY + 14, 30, 9, 4);
+    sctx.fill();
+    sctx.stroke();
+
     // Head
-    sctx.fillStyle = "#f5d6b5";
+    sctx.fillStyle = "#f7d9b8";
     sctx.beginPath();
-    sctx.arc(senBaseX, senY, 17, 0, Math.PI * 2);
+    sctx.arc(senX, senY, 18, 0, Math.PI * 2);
     sctx.fill();
     sctx.stroke();
-    // Hair
-    sctx.fillStyle = "#2a1e1a";
+
+    // Stylish hair swoop
+    sctx.fillStyle = "#2a1d19";
     sctx.beginPath();
-    sctx.arc(senBaseX - 2, senY - 5, 16, Math.PI, Math.PI * 2);
+    sctx.arc(senX - 2, senY - 4, 18, Math.PI * 0.95, Math.PI * 2.05);
     sctx.fill();
-    // Eyes & expression
+
+    // Blinking expressive eyes
     sctx.fillStyle = "#241610";
-    sctx.beginPath();
-    sctx.arc(senBaseX + 4, senY - 1, 2.2, 0, Math.PI * 2);
-    sctx.arc(senBaseX + 11, senY - 1, 2.2, 0, Math.PI * 2);
-    sctx.fill();
-    // Mouth / brow based on mood
+    if (isBlinking) {
+      sctx.lineWidth = 2;
+      sctx.beginPath();
+      sctx.moveTo(senX + 3, senY - 1); sctx.lineTo(senX + 8, senY - 1);
+      sctx.moveTo(senX + 10, senY - 1); sctx.lineTo(senX + 15, senY - 1);
+      sctx.stroke();
+    } else {
+      sctx.beginPath();
+      sctx.arc(senX + 5, senY - 1, 2.3, 0, Math.PI * 2);
+      sctx.arc(senX + 12, senY - 1, 2.3, 0, Math.PI * 2);
+      sctx.fill();
+    }
+
+    // Mouth & brows
     sctx.strokeStyle = "#241610";
     sctx.lineWidth = 2;
     sctx.beginPath();
     if (stageMood === "toxic" || stageMood === "reveal_toxic") {
-      // Suspicious furrowed brow + flat mouth
-      sctx.moveTo(senBaseX + 2, senY - 6);
-      sctx.lineTo(senBaseX + 13, senY - 4);
-      sctx.moveTo(senBaseX + 4, senY + 7);
-      sctx.lineTo(senBaseX + 11, senY + 6);
+      sctx.moveTo(senX + 2, senY - 7); sctx.lineTo(senX + 15, senY - 4);
+      sctx.moveTo(senX + 5, senY + 8); sctx.lineTo(senX + 12, senY + 6);
     } else if (stageMood === "normal" || stageMood === "reveal_normal") {
-      // Warm smile
-      sctx.arc(senBaseX + 7, senY + 5, 4.5, 0.1, Math.PI - 0.1);
+      sctx.arc(senX + 8, senY + 5, 5, 0.15, Math.PI - 0.15);
     } else {
-      // Thinking dot
-      sctx.moveTo(senBaseX + 5, senY + 7);
-      sctx.lineTo(senBaseX + 10, senY + 7);
+      sctx.moveTo(senX + 6, senY + 7); sctx.lineTo(senX + 11, senY + 7);
     }
     sctx.stroke();
 
-    // "SEN" pill badge above left character
+    // SEN badge
     sctx.fillStyle = "#c8372d";
     sctx.strokeStyle = "#241610";
     sctx.lineWidth = 1.8;
     sctx.beginPath();
-    sctx.roundRect(senBaseX - 18, senY - 38, 36, 17, 8);
+    sctx.roundRect(senX - 18, senY - 40, 36, 17, 8);
     sctx.fill();
     sctx.stroke();
     sctx.fillStyle = "#fff";
     sctx.font = "bold 10px system-ui, sans-serif";
     sctx.textAlign = "center";
-    sctx.fillText("SEN", senBaseX, senY - 26);
+    sctx.fillText("SEN", senX, senY - 28);
 
-    // Floating heart when normal selected
+    // Floating reaction bubble next to SEN
+    sctx.font = "17px Georgia";
     if (stageMood === "normal" || stageMood === "reveal_normal") {
-      sctx.font = "16px Georgia";
-      sctx.fillText("💚", senBaseX + 24, senY - 16 - Math.abs(Math.sin(t * 3) * 6));
+      sctx.fillText("💚", senX + 26, senY - 15 - Math.abs(Math.sin(t * 3) * 6));
     } else if (stageMood === "toxic" || stageMood === "reveal_toxic") {
-      sctx.font = "16px Georgia";
-      sctx.fillText("🚩", senBaseX + 24, senY - 16 - Math.abs(Math.sin(t * 4) * 5));
+      sctx.fillText("🚩", senX + 26, senY - 15 - Math.abs(Math.sin(t * 4) * 5));
+    } else {
+      sctx.fillStyle = "rgba(255, 248, 232, 0.9)";
+      sctx.font = "bold 14px Georgia";
+      sctx.fillText("?", senX + 25, senY - 18 + Math.sin(t * 2.5) * 3);
     }
 
-    // ===== RIGHT CHARACTER: FLÖRT =====
-    const dateX = 415;
-    const dateY = 82 + Math.sin(t * 2.8 + 1.4) * 1.8;
+    // ===== 5. RIGHT CHARACTER: KARŞI (holding glowing smartphone!) =====
+    const dateX = 408;
+    const dateY = 96 + Math.sin(t * 2.6 + 1.4) * 1.6;
+    const bustedShake = stageMood === "reveal_toxic" ? Math.sin(t * 22) * 2 : 0;
+
+    // Chair behind KARŞI
+    sctx.strokeStyle = "#241610";
+    sctx.lineWidth = 4;
+    sctx.beginPath();
+    sctx.moveTo(dateX + 24, 168);
+    sctx.lineTo(dateX + 24, 108);
+    sctx.stroke();
+
+    // Torso
     sctx.fillStyle = "#5c436b";
     sctx.strokeStyle = "#241610";
-    sctx.lineWidth = 2.5;
+    sctx.lineWidth = 2.4;
     sctx.beginPath();
-    sctx.roundRect(dateX - 18, dateY + 14, 36, 44, 12);
+    sctx.roundRect(dateX - 19 + bustedShake, dateY + 18, 38, 46, 14);
     sctx.fill();
     sctx.stroke();
+
+    // Glowing smartphone held in hand!
+    const phoneX = dateX - 24 + bustedShake;
+    const phoneY = dateY + 26;
+    sctx.fillStyle = "#1c1c24";
+    sctx.beginPath();
+    sctx.roundRect(phoneX - 5, phoneY - 8, 11, 18, 3);
+    sctx.fill();
+    sctx.fillStyle = "#8ce0ff";
+    sctx.fillRect(phoneX - 3, phoneY - 5, 7, 12);
+
+    // Head
     sctx.fillStyle = "#f1cfa8";
     sctx.beginPath();
-    sctx.arc(dateX, dateY, 17, 0, Math.PI * 2);
+    sctx.arc(dateX + bustedShake, dateY, 18, 0, Math.PI * 2);
     sctx.fill();
     sctx.stroke();
+
+    // Hair
     sctx.fillStyle = "#3a241d";
     sctx.beginPath();
-    sctx.arc(dateX + 2, dateY - 5, 16, Math.PI, Math.PI * 2);
+    sctx.arc(dateX + 2 + bustedShake, dateY - 4, 18, Math.PI * 0.95, Math.PI * 2.05);
     sctx.fill();
-    // Eyes looking left
+
+    // Eyes
     sctx.fillStyle = "#241610";
     sctx.beginPath();
-    sctx.arc(dateX - 10, dateY - 1, 2.2, 0, Math.PI * 2);
-    sctx.arc(dateX - 3, dateY - 1, 2.2, 0, Math.PI * 2);
+    sctx.arc(dateX - 11 + bustedShake, dateY - 1, 2.3, 0, Math.PI * 2);
+    sctx.arc(dateX - 4 + bustedShake, dateY - 1, 2.3, 0, Math.PI * 2);
     sctx.fill();
-    // Sweat drop if busted as toxic!
-    if (stageMood === "reveal_toxic") {
-      sctx.font = "15px Georgia";
-      sctx.fillText("💧", dateX + 20, dateY - 10 + (t * 14 % 10));
-    } else {
-      sctx.font = "13px Georgia";
-      sctx.fillStyle = "rgba(255,248,235,0.85)";
-      sctx.fillText("💬", dateX - 24, dateY - 16);
-    }
 
-    // Label below right character
-    sctx.fillStyle = "rgba(36, 31, 28, 0.78)";
+    // Mouth expression
+    sctx.strokeStyle = "#241610";
+    sctx.lineWidth = 2;
     sctx.beginPath();
-    sctx.roundRect(dateX - 24, dateY - 38, 48, 17, 8);
+    if (stageMood === "reveal_toxic") {
+      // Awkward nervous wiggle mouth
+      sctx.moveTo(dateX - 11 + bustedShake, dateY + 7);
+      sctx.lineTo(dateX - 4 + bustedShake, dateY + 7);
+    } else {
+      sctx.arc(dateX - 7 + bustedShake, dateY + 5, 4.5, 0.2, Math.PI - 0.2);
+    }
+    sctx.stroke();
+
+    // KARŞI badge
+    sctx.fillStyle = "rgba(36, 31, 28, 0.82)";
+    sctx.beginPath();
+    sctx.roundRect(dateX - 24, dateY - 40, 48, 17, 8);
     sctx.fill();
     sctx.fillStyle = "#f7f1e3";
     sctx.font = "bold 9.5px system-ui, sans-serif";
-    sctx.fillText("KARŞI", dateX, dateY - 26);
+    sctx.fillText("KARŞI", dateX, dateY - 28);
 
-    // Stage burst sparkles
+    // Busted sweat drop or casual chat icon
+    if (stageMood === "reveal_toxic") {
+      sctx.font = "16px Georgia";
+      sctx.fillText("💧", dateX + 22, dateY - 10 + (t * 16 % 12));
+    } else if (stageMood === "reveal_normal") {
+      sctx.font = "16px Georgia";
+      sctx.fillText("✨", dateX - 26, dateY - 16);
+    } else {
+      sctx.font = "14px Georgia";
+      sctx.fillText("💬", dateX - 26, dateY - 16);
+    }
+
+    // Burst sparkles
     for (let i = stageSparkles.length - 1; i >= 0; i--) {
       const p = stageSparkles[i];
       p.x += p.vx;

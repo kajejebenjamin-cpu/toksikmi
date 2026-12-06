@@ -11,6 +11,9 @@
   <canvas id="sceneCanvas" aria-hidden="true"></canvas>
 
   <div class="top-controls" id="landingControls">
+    <button class="icon-btn" id="musicToggleLanding" aria-label="Müzik" aria-pressed="true" title="Müzik">
+      🎵
+    </button>
     <button class="icon-btn" id="sfxToggleLanding" aria-label="Ses efektleri" aria-pressed="true" title="Ses efektleri">
       🔊
     </button>
@@ -139,7 +142,8 @@
             <span class="hud-timer" id="timerLabel">25 sn</span>
             <span class="hud-score" id="scoreLabel">0 p</span>
             <button id="btnExitGame" class="mini-btn" title="Ana sayfaya dön">Çık</button>
-            <button id="sfxToggleGame" class="mini-btn" aria-label="Ses efektleri" aria-pressed="true">🔊</button>
+            <button id="musicToggleGame" class="mini-btn" aria-label="Müzik" aria-pressed="true" title="Müzik">🎵</button>
+            <button id="sfxToggleGame" class="mini-btn" aria-label="Ses efektleri" aria-pressed="true" title="Ses efektleri">🔊</button>
           </div>
         </div>
 
@@ -173,7 +177,7 @@
 
       <!-- Animated Date-Table Mini Stage (bridges question & controls like koyun.online) -->
       <div class="date-stage-wrap">
-        <canvas id="dateStageCanvas" width="560" height="175" aria-hidden="true"></canvas>
+        <canvas id="dateStageCanvas" width="560" height="186" aria-hidden="true"></canvas>
         <div id="canvasOverlayMsg" class="canvas-pill" hidden></div>
       </div>
 
