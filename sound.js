@@ -196,6 +196,95 @@ const SoundFX = (() => {
     osc.stop(now + duration + 0.02);
   }
 
+  function playApplause(claps = 12, spread = 0.55) {
+    if (!sfxEnabled) return;
+    const c = ensureContext();
+    if (!c) return;
+    for (let i = 0; i < claps; i++) {
+      const delay = Math.random() * spread;
+      const now = c.currentTime + delay;
+      const len = Math.floor(c.sampleRate * 0.055);
+      const buf = c.createBuffer(1, len, c.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let j = 0; j < len; j++) {
+        d[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / len, 1.8);
+      }
+      const src = c.createBufferSource();
+      src.buffer = buf;
+      const bp = c.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = 1100 + Math.random() * 1400;
+      bp.Q.value = 1.6;
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.055 + Math.random() * 0.03, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(c.destination);
+      src.start(now);
+    }
+  }
+
+  function playWompWomp() {
+    if (!sfxEnabled) return;
+    const c = ensureContext();
+    if (!c) return;
+    // Classic comedic sad trombone: Bb3 -> A3 -> Ab3 -> G3 with downward bend
+    const notes = [
+      { f: 233.08, d: 0.24, t: 0.0 },
+      { f: 220.00, d: 0.24, t: 0.24 },
+      { f: 207.65, d: 0.24, t: 0.48 },
+      { f: 196.00, d: 0.52, t: 0.72, bendTo: 181.0 }
+    ];
+    notes.forEach((n) => {
+      const now = c.currentTime + n.t;
+      const osc = c.createOscillator();
+      const lp = c.createBiquadFilter();
+      const g = c.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(n.f, now);
+      if (n.bendTo) {
+        osc.frequency.exponentialRampToValueAtTime(n.bendTo, now + n.d);
+      }
+      lp.type = "lowpass";
+      lp.frequency.value = 900;
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.075, now + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.001, now + n.d);
+      osc.connect(lp);
+      lp.connect(g);
+      g.connect(c.destination);
+      osc.start(now);
+      osc.stop(now + n.d + 0.03);
+    });
+  }
+
+  function playDramaticSplit() {
+    if (!sfxEnabled) return;
+    // Game-show "Dun-dun!" dramatic hit
+    tone(146.83, 0.16, "sawtooth", 0.07, 0);
+    tone(110.00, 0.36, "sawtooth", 0.085, 0.16);
+    tone(220.00, 0.32, "triangle", 0.06, 0.16);
+  }
+
+  function playSlideDown() {
+    if (!sfxEnabled) return;
+    const c = ensureContext();
+    if (!c) return;
+    const now = c.currentTime;
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(580, now);
+    osc.frequency.exponentialRampToValueAtTime(195, now + 0.34);
+    g.gain.setValueAtTime(0.075, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+    osc.connect(g);
+    g.connect(c.destination);
+    osc.start(now);
+    osc.stop(now + 0.38);
+  }
+
   function handleFirstGesture() {
     if (musicEnabled) startMusicIfAllowed();
     window.removeEventListener("pointerdown", handleFirstGesture);
@@ -225,23 +314,44 @@ const SoundFX = (() => {
       tone(440, 0.08, "sine", 0.07);
       tone(587, 0.12, "sine", 0.07, 0.05);
     },
+    bullseye() {
+      tone(523.25, 0.12, "triangle", 0.09, 0);
+      tone(659.25, 0.12, "triangle", 0.09, 0.07);
+      tone(783.99, 0.14, "triangle", 0.09, 0.14);
+      tone(1046.5, 0.28, "triangle", 0.10, 0.21);
+      playApplause(14, 0.55);
+    },
     revealGood() {
       tone(523.25, 0.12, "triangle", 0.08, 0);
       tone(659.25, 0.12, "triangle", 0.08, 0.08);
       tone(783.99, 0.22, "triangle", 0.09, 0.16);
+      playApplause(8, 0.38);
     },
     revealMid() {
       tone(440, 0.12, "triangle", 0.07, 0);
       tone(523.25, 0.16, "triangle", 0.07, 0.09);
     },
     revealBad() {
-      tone(310, 0.15, "sawtooth", 0.05, 0);
-      tone(235, 0.24, "sawtooth", 0.05, 0.12);
+      playSlideDown();
     },
-    finishFanfare() {
-      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-        tone(f, 0.22, "triangle", 0.08, i * 0.09);
-      });
+    wompWomp() {
+      playWompWomp();
+    },
+    dramaticSplit() {
+      playDramaticSplit();
+    },
+    finishFanfare(score = 70) {
+      if (score >= 65) {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          tone(f, 0.24, "triangle", 0.09, i * 0.09);
+        });
+        playApplause(score >= 85 ? 24 : 14, score >= 85 ? 0.95 : 0.6);
+      } else if (score < 45) {
+        playWompWomp();
+      } else {
+        tone(440, 0.15, "triangle", 0.08, 0);
+        tone(523.25, 0.22, "triangle", 0.08, 0.12);
+      }
     },
     tick() { tone(880, 0.03, "sine", 0.03); }
   };

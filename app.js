@@ -466,21 +466,27 @@
     Scene.addTableMarker(state.choice, isHighRedFlag);
     Scene.setStageMood(c.toxicPct >= 50 ? "reveal_toxic" : "reveal_normal", c.toxicPct >= 65);
 
-    if (pts >= 15) {
+    const isSplitCase = c.toxicPct >= 44 && c.toxicPct <= 56;
+    const isBlindedByLove = state.choice === "normal" && c.toxicPct >= 75;
+
+    if (pts === 20) {
+      SoundFX.bullseye();
+      showFloatingPill("🎯 NOKTA ATIŞI! +20 p");
+    } else if (isBlindedByLove && pts < 12) {
+      SoundFX.wompWomp();
+      showFloatingPill(`💔 AŞK KÖR ETMİŞ! +${pts} p`);
+    } else if (isSplitCase) {
+      SoundFX.dramaticSplit();
+      showFloatingPill(`🔥 İKİYE BÖLÜNDÜ! +${pts} p`);
+    } else if (pts >= 15) {
       SoundFX.revealGood();
-      showFloatingPill(pts === 20 ? "🎯 NOKTA ATIŞI! +20 p" : `🔥 HARİKA RADAR! +${pts} p`);
+      showFloatingPill(`🔥 HARİKA RADAR! +${pts} p`);
     } else if (pts >= 8) {
       SoundFX.revealMid();
       showFloatingPill(`👀 YAKLAŞTIN · +${pts} p`);
     } else {
       SoundFX.revealBad();
-      if (wasTimeout) {
-        showFloatingPill("⏰ SÜRE BİTTİ!");
-      } else if (state.choice === "normal" && c.toxicPct >= 75) {
-        showFloatingPill(`💔 AŞK KÖR ETMİŞ! +${pts} p`);
-      } else {
-        showFloatingPill(`📡 RADAR ŞAŞTI! +${pts} p`);
-      }
+      showFloatingPill(wasTimeout ? "⏰ SÜRE BİTTİ!" : `📡 RADAR ŞAŞTI! +${pts} p`);
     }
 
     revealPoints.className = "reveal-points";
@@ -552,7 +558,8 @@
   }
 
   function finishGame() {
-    SoundFX.finishFanfare();
+    const finalScore = state.mode === "duel" ? Math.max(state.duelScores[0], state.duelScores[1]) : state.score;
+    SoundFX.finishFanfare(finalScore);
     Scene.spawnBurst("#dfa136", 24);
 
     if (state.mode === "daily") {
