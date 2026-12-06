@@ -110,7 +110,7 @@ const Scene = (() => {
     img.src = url;
   }
 
-  loadCutoutSprite("char-sen.jpg", "sen");
+  loadCutoutSprite("char-sen-woman.jpg", "sen");
   loadCutoutSprite("char-date.jpg", "date");
 
   function pick(arr) {
@@ -456,23 +456,59 @@ const Scene = (() => {
       ctx.beginPath(); ctx.arc(lx, by - 1, 1.8, 0, Math.PI * 2); ctx.fill();
     }
 
-    // Sea + shimmer + vapur
-    const seaH = 38;
+    // Sea + romantic Kız Kulesi (Maiden's Tower) on its tiny Bosphorus island + vapur
+    const seaH = 42;
     const sea = ctx.createLinearGradient(0, horizonY, 0, horizonY + seaH);
-    sea.addColorStop(0, "#6d3e53");
-    sea.addColorStop(1, "#2a172a");
+    sea.addColorStop(0, "#754158");
+    sea.addColorStop(0.5, "#46263f");
+    sea.addColorStop(1, "#271528");
     ctx.fillStyle = sea;
     ctx.fillRect(0, horizonY, w, seaH);
 
-    ctx.fillStyle = "rgba(255, 225, 160, 0.34)";
-    for (let i = 0; i < 5; i++) {
-      const ry = horizonY + 6 + i * 6;
-      const rw = (64 - i * 7) + Math.sin(t * 2.8 + i * 1.1) * 12;
+    // Golden sunset shimmer across water
+    ctx.fillStyle = "rgba(255, 225, 160, 0.36)";
+    for (let i = 0; i < 6; i++) {
+      const ry = horizonY + 5 + i * 6;
+      const rw = (68 - i * 7) + Math.sin(t * 2.8 + i * 1.1) * 12;
       ctx.fillRect(sunX - rw / 2, ry, rw, 2.2);
     }
 
+    // Iconic Kız Kulesi (Maiden's Tower) silhouette in the Bosphorus
+    const kx = w * 0.34;
+    const ky = horizonY + 14;
+    // Soft romantic glow behind tower
+    const kg = ctx.createRadialGradient(kx, ky - 22, 4, kx, ky - 22, 52);
+    kg.addColorStop(0, "rgba(255, 215, 140, 0.42)");
+    kg.addColorStop(1, "rgba(255, 180, 100, 0)");
+    ctx.fillStyle = kg;
+    ctx.beginPath(); ctx.arc(kx, ky - 22, 52, 0, Math.PI * 2); ctx.fill();
+    // Tiny stone islet
+    ctx.fillStyle = "#261524";
+    ctx.beginPath(); ctx.ellipse(kx, ky + 2, 34, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+    // Base courtyard building
+    ctx.fillRect(kx - 20, ky - 10, 40, 12);
+    // Main square tower
+    ctx.fillRect(kx - 8, ky - 34, 16, 26);
+    // Top cupola & spire
+    ctx.beginPath();
+    ctx.moveTo(kx - 10, ky - 34);
+    ctx.quadraticCurveTo(kx, ky - 46, kx + 10, ky - 34);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillRect(kx - 1, ky - 52, 2, 10);
+    // Warm glowing tower windows
+    ctx.fillStyle = "#ffd97d";
+    ctx.fillRect(kx - 3, ky - 28, 2.5, 4);
+    ctx.fillRect(kx + 1, ky - 28, 2.5, 4);
+    ctx.fillRect(kx - 14, ky - 6, 3, 3);
+    ctx.fillRect(kx + 11, ky - 6, 3, 3);
+    // Golden water reflection under Kız Kulesi
+    ctx.fillStyle = "rgba(255, 218, 130, 0.28)";
+    ctx.fillRect(kx - 6, ky + 9, 12, 2);
+    ctx.fillRect(kx - 4, ky + 14, 8, 1.8);
+
     const fx = ((t * 17) % (w + 120)) - 60;
-    const fy = horizonY + 18;
+    const fy = horizonY + 22;
     ctx.fillStyle = "#1d121d"; ctx.fillRect(fx, fy, 36, 6);
     ctx.fillStyle = "#f7ead0"; ctx.fillRect(fx + 5, fy - 6, 24, 6);
     ctx.fillStyle = "#ffd166";
