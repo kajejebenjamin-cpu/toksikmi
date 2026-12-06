@@ -379,12 +379,12 @@
     }, 1000);
   }
 
-  function updateScoreHUD(scoreVal) {
+  function updateScoreHUD(scoreVal, deltaPts = 0) {
     scoreLabel.textContent = `${scoreVal} p`;
     const pct = Math.min(100, Math.max(0, scoreVal));
     radarFill.style.width = `${pct}%`;
     radarFill.classList.toggle("high", scoreVal >= 65);
-    Scene.setScoreProgress(scoreVal);
+    Scene.setScoreProgress(scoreVal, deltaPts);
   }
 
   function updateTimerUI() {
@@ -483,7 +483,7 @@
       points: scored.total,
       instinctBonus: scored.instinctBonus
     });
-    updateScoreHUD(state.score);
+    updateScoreHUD(state.score, scored.total);
     showReveal(c, scored, wasTimeout);
   }
 
