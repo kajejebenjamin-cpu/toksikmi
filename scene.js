@@ -513,6 +513,20 @@ const Scene = (() => {
     ctx.fillStyle = "#f7ead0"; ctx.fillRect(fx + 5, fy - 6, 24, 6);
     ctx.fillStyle = "#ffd166";
     ctx.fillRect(fx + 8, fy - 4, 4, 3); ctx.fillRect(fx + 15, fy - 4, 4, 3); ctx.fillRect(fx + 22, fy - 4, 4, 3);
+
+    // Continuous gliding Istanbul seagulls across the sunset sky
+    ctx.strokeStyle = "rgba(42, 22, 34, 0.72)";
+    ctx.lineWidth = 1.8;
+    for (let b = 0; b < 4; b++) {
+      const bx = ((t * (22 + b * 6) + b * 190) % (w + 140)) - 70;
+      const by = horizonY * (0.28 + b * 0.11) + Math.sin(t * 2.4 + b * 1.7) * 9;
+      const flap = Math.sin(t * 7 + b * 2.1) * 4.5;
+      ctx.beginPath();
+      ctx.moveTo(bx - 8, by + flap);
+      ctx.quadraticCurveTo(bx - 3, by - 4, bx, by);
+      ctx.quadraticCurveTo(bx + 3, by - 4, bx + 8, by + flap);
+      ctx.stroke();
+    }
   }
 
   function drawWorld(horizonY) {
@@ -682,26 +696,69 @@ const Scene = (() => {
     // ===== LEFT/CENTER: REAL ILLUSTRATED SEN CHARACTER WALKING AWAY! =====
     const sliderNudge = ((liveGuess - 50) / 50) * 16 * s;
     const senX = Math.max(endX, Math.min(startX + 6, startX - trackSpan * Math.min(1, displayScore / 95) - sliderNudge));
-    const walkBounce = isWalking ? Math.abs(Math.sin(t * 14)) * 7 : Math.sin(t * 2.6) * 1.5;
-    const walkTilt = isWalking ? Math.sin(t * 14) * 0.05 : 0;
+    const walkBounce = isWalking ? Math.abs(Math.sin(t * 14)) * 7 : Math.abs(Math.sin(t * 3.6)) * 2.8;
+    const walkTilt = isWalking ? Math.sin(t * 14) * 0.05 : Math.sin(t * 3.6) * 0.018;
 
-    // Dashed distance tether from table to SEN
-    if (displayScore > 2) {
-      ctx.strokeStyle = "rgba(247, 241, 227, 0.85)";
-      ctx.setLineDash([6, 5]);
-      ctx.lineWidth = 2.4;
+    // Bold Glowing "Toksik Metre" progress bar + footprints from table to SEN!
+    const tetherStart = tableX - 38 * s;
+    const tetherEnd = senX + 24 * s;
+    const tetherLen = tetherStart - tetherEnd;
+    if (displayScore > 1 && tetherLen > 12) {
+      // Glowing thick gradient ribbon on the ground
+      const meterGrad = ctx.createLinearGradient(tetherStart, 0, tetherEnd, 0);
+      meterGrad.addColorStop(0, "rgba(200, 55, 45, 0.85)");
+      meterGrad.addColorStop(0.65, "rgba(223, 161, 54, 0.92)");
+      meterGrad.addColorStop(1, "rgba(76, 163, 92, 0.95)");
+
+      ctx.save();
+      ctx.strokeStyle = "#22130e";
+      ctx.lineWidth = 8 * s;
+      ctx.lineCap = "round";
       ctx.beginPath();
-      ctx.moveTo(senX + 24 * s, groundY + 10 * s);
-      ctx.lineTo(tableX - 38 * s, groundY + 10 * s);
+      ctx.moveTo(tetherStart, groundY + 11 * s);
+      ctx.lineTo(tetherEnd, groundY + 11 * s);
+      ctx.stroke();
+
+      ctx.strokeStyle = meterGrad;
+      ctx.lineWidth = 5 * s;
+      ctx.beginPath();
+      ctx.moveTo(tetherStart, groundY + 11 * s);
+      ctx.lineTo(tetherEnd, groundY + 11 * s);
+      ctx.stroke();
+
+      // Animated moving shimmer dashes along the Toksik Metre
+      ctx.strokeStyle = "rgba(255, 250, 235, 0.65)";
+      ctx.lineWidth = 2.2 * s;
+      ctx.setLineDash([6, 12]);
+      ctx.lineDashOffset = t * 28;
+      ctx.beginPath();
+      ctx.moveTo(tetherStart, groundY + 11 * s);
+      ctx.lineTo(tetherEnd, groundY + 11 * s);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      const midTetherX = (senX + 24 * s + tableX - 38 * s) / 2;
-      if (tableX - 38 * s - (senX + 24 * s) > 48) {
-        ctx.fillStyle = "#f7f1e3"; ctx.strokeStyle = "#22130e"; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.roundRect(midTetherX - 24, groundY - 1 * s, 48, 22, 11); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#22130e"; ctx.font = "bold 11.5px system-ui, sans-serif"; ctx.textAlign = "center";
-        ctx.fillText(`${Math.round(displayScore)} p`, midTetherX, groundY - 1 * s + 15);
+      // Footprints left along the path
+      ctx.fillStyle = "rgba(36, 22, 16, 0.42)";
+      const stepGap = 20 * s;
+      for (let fx = tetherStart - stepGap; fx > tetherEnd + 10 * s; fx -= stepGap) {
+        const alt = Math.floor((tetherStart - fx) / stepGap) % 2 === 0 ? -3 * s : 3 * s;
+        ctx.beginPath();
+        ctx.ellipse(fx, groundY + 18 * s + alt, 4.5 * s, 2.2 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Prominent live Toksik Metre badge
+      const midTetherX = (tetherEnd + tetherStart) / 2;
+      if (tetherLen > 46) {
+        ctx.fillStyle = displayScore >= 85 ? "#dfa136" : displayScore >= 65 ? "#3f7d4c" : "#f7f1e3";
+        ctx.strokeStyle = "#22130e";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.roundRect(midTetherX - 28, groundY - 2 * s, 56, 24, 12); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = displayScore >= 65 && displayScore < 85 ? "#fffdf8" : "#22130e";
+        ctx.font = "900 12px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`${Math.round(displayScore)} m`, midTetherX, groundY - 2 * s + 16);
       }
     }
 
