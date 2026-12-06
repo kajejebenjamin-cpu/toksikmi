@@ -353,10 +353,15 @@ const Scene = (() => {
   const stageCanvas = document.getElementById("dateStageCanvas");
   const sctx = stageCanvas ? stageCanvas.getContext("2d") : null;
   let stageMood = "idle"; // "idle" | "toxic" | "normal" | "reveal_toxic" | "reveal_normal"
+  let liveGuess = 50; // 0..100 live slider value driving character lean & comic bubbles
   let escapeStep = 0; // 0..5 how far SEN has slid away from the table
   let targetEscape = 0;
   let stageFlags = []; // "toxic" | "normal"
   let stageSparkles = [];
+
+  function setLiveGuess(val) {
+    liveGuess = Math.max(0, Math.min(100, Number(val) || 50));
+  }
 
   function setStageMood(mood, incrementEscape = false) {
     stageMood = mood;
@@ -380,10 +385,38 @@ const Scene = (() => {
 
   function resetStage() {
     stageMood = "idle";
+    liveGuess = 50;
     targetEscape = 0;
     escapeStep = 0;
     stageFlags = [];
     stageSparkles = [];
+  }
+
+  function drawSpeechBubble(ctx2, x, y, text, bgColor = "#fffdf8", textColor = "#241f1c") {
+    ctx2.save();
+    ctx2.font = "bold 11px system-ui, sans-serif";
+    const padX = 9;
+    const tw = ctx2.measureText(text).width;
+    const bw = tw + padX * 2;
+    const bh = 22;
+    ctx2.fillStyle = bgColor;
+    ctx2.strokeStyle = "#241f1c";
+    ctx2.lineWidth = 1.8;
+    ctx2.beginPath();
+    ctx2.roundRect(x - bw / 2, y - bh, bw, bh, 9);
+    ctx2.fill();
+    ctx2.stroke();
+    // Little pointer triangle
+    ctx2.beginPath();
+    ctx2.moveTo(x - 4, y);
+    ctx2.lineTo(x + 4, y);
+    ctx2.lineTo(x, y + 5);
+    ctx2.closePath();
+    ctx2.fill();
+    ctx2.fillStyle = textColor;
+    ctx2.textAlign = "center";
+    ctx2.fillText(text, x, y - 7);
+    ctx2.restore();
   }
 
   function drawDateStage() {
@@ -549,12 +582,14 @@ const Scene = (() => {
     sctx.textAlign = "center";
     sctx.fillText("← ÇIKIŞ", 39, 77);
 
-    // Mood atmospheric tint
-    if (stageMood === "toxic" || stageMood === "reveal_toxic") {
-      sctx.fillStyle = "rgba(215, 40, 34, 0.14)";
+    // Mood & live slider atmospheric tint
+    if (stageMood === "toxic" || stageMood === "reveal_toxic" || liveGuess >= 72) {
+      const intensity = stageMood === "reveal_toxic" ? 0.18 : Math.max(0.08, ((liveGuess - 50) / 50) * 0.22);
+      sctx.fillStyle = `rgba(215, 40, 34, ${intensity})`;
       sctx.fillRect(0, 0, sw, sh);
-    } else if (stageMood === "normal" || stageMood === "reveal_normal") {
-      sctx.fillStyle = "rgba(63, 155, 86, 0.11)";
+    } else if (stageMood === "normal" || stageMood === "reveal_normal" || liveGuess <= 30) {
+      const intensity = stageMood === "reveal_normal" ? 0.15 : Math.max(0.08, ((50 - liveGuess) / 50) * 0.18);
+      sctx.fillStyle = `rgba(63, 155, 86, ${intensity})`;
       sctx.fillRect(0, 0, sw, sh);
     }
 
@@ -678,8 +713,9 @@ const Scene = (() => {
       }
     });
 
-    // ===== 4. LEFT CHARACTER: SEN (with chair, red scarf, blinking eyes, sliding toward ÇIKIŞ!) =====
-    const senX = 172 - escapeStep * 19 - (stageMood === "toxic" ? 14 : 0);
+    // ===== 4. LEFT CHARACTER: SEN (reacts live to slider & toxic flags!) =====
+    const sliderLean = ((liveGuess - 50) / 50) * 18; // leans back as % rises, leans in as % drops
+    const senX = Math.max(66, 172 - escapeStep * 17 - sliderLean - (stageMood === "toxic" ? 8 : 0));
     const bob = Math.sin(t * 2.6) * 1.6;
     const senY = 96 + bob;
     const isBlinking = Math.sin(t * 1.9) > 0.96;
@@ -873,6 +909,20 @@ const Scene = (() => {
       sctx.fillText("💬", dateX - 26, dateY - 16);
     }
 
+    // Live comic speech bubbles reacting to slider & reveal!
+    if (stageMood === "reveal_toxic") {
+      drawSpeechBubble(sctx, dateX - 8, dateY - 46, "Şaka yaptım ya!", "#fffdf8", "#c8372d");
+      drawSpeechBubble(sctx, senX + 12, senY - 46, "Kalkıyorum 🚩", "#c8372d", "#fffdf8");
+    } else if (stageMood === "reveal_normal") {
+      drawSpeechBubble(sctx, senX + 12, senY - 46, "Abartmayalım 💚", "#3f7d4c", "#fffdf8");
+    } else if (liveGuess >= 82) {
+      drawSpeechBubble(sctx, senX + 12, senY - 46, "Kaçıyorum! 🚩", "#c8372d", "#fffdf8");
+    } else if (liveGuess >= 65) {
+      drawSpeechBubble(sctx, senX + 12, senY - 46, "Şüpheli… 👀", "#fffdf8", "#241f1c");
+    } else if (liveGuess <= 28) {
+      drawSpeechBubble(sctx, senX + 12, senY - 46, "Gayet normal 💚", "#3f7d4c", "#fffdf8");
+    }
+
     // Burst sparkles
     for (let i = stageSparkles.length - 1; i >= 0; i--) {
       const p = stageSparkles[i];
@@ -903,5 +953,5 @@ const Scene = (() => {
 
   loop();
 
-  return { addTableMarker, clearMarkers, spawnBurst, setStageMood, resetStage };
+  return { addTableMarker, clearMarkers, spawnBurst, setStageMood, setLiveGuess, resetStage };
 })();

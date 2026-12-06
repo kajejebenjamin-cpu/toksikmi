@@ -184,6 +184,10 @@
       <div class="card dock-card" id="interactionDock">
         <!-- Playing Phase -->
         <div id="playPhase">
+          <div class="step-title">
+            <span class="step-num">1</span>
+            <span>Senin kararın ne?</span>
+          </div>
           <div class="choice-row">
             <button id="btnChoiceRun" class="choice-btn choice-run" type="button">
               <span class="choice-emoji">🚩</span>
@@ -197,11 +201,15 @@
             </button>
           </div>
 
-          <div class="slider-block">
+          <div class="slider-block" id="sliderBlock">
             <div class="slider-header">
-              <span>Türkiye'nin yüzde kaçı <strong>TOKSİK</strong> demiştir?</span>
+              <span class="step-title-inline">
+                <span class="step-num">2</span>
+                <span>Türkiye'nin % kaçı <strong>TOKSİK</strong> demiştir?</span>
+              </span>
               <span class="slider-value" id="sliderValueDisplay">%50</span>
             </div>
+            <div class="slide-nudge" id="slideNudge" hidden>👈 Tahmin için çubuğu kaydır 👉</div>
             <input type="range" id="guessSlider" class="guess-slider" min="0" max="100" value="50" step="1" />
             <div class="slider-scale">
               <span>%0 (Tamamen normal)</span>
@@ -211,7 +219,7 @@
           </div>
 
           <button id="btnLockAnswer" class="btn-primary btn-lock" disabled>
-            Önce TOKSİK veya NORMAL seç
+            ① Önce TOKSİK veya NORMAL seç
           </button>
         </div>
 

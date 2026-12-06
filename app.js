@@ -63,6 +63,8 @@
   const revealPhase = document.getElementById("revealPhase");
   const btnChoiceRun = document.getElementById("btnChoiceRun");
   const btnChoiceStay = document.getElementById("btnChoiceStay");
+  const sliderBlock = document.getElementById("sliderBlock");
+  const slideNudge = document.getElementById("slideNudge");
   const guessSlider = document.getElementById("guessSlider");
   const sliderValueDisplay = document.getElementById("sliderValueDisplay");
   const btnLockAnswer = document.getElementById("btnLockAnswer");
@@ -103,6 +105,7 @@
     score: 0,
     choice: null, // "toxic" | "normal"
     guess: 50,
+    hasSlid: false,
     timeLeft: ROUND_SECONDS,
     timerId: null,
     history: [],
@@ -326,7 +329,9 @@
     const c = state.cases[state.roundIndex];
     state.choice = null;
     state.guess = 50;
+    state.hasSlid = false;
     state.timeLeft = ROUND_SECONDS;
+    Scene.setLiveGuess(50);
 
     const { dayIndex } = getDailyInfo();
     roundLabel.textContent = `Vaka ${state.roundIndex + 1}/${TOTAL_ROUNDS}`;
@@ -354,10 +359,12 @@
     revealPhase.hidden = true;
     btnChoiceRun.classList.remove("selected");
     btnChoiceStay.classList.remove("selected");
+    sliderBlock.classList.remove("needs-slide");
+    slideNudge.hidden = true;
     guessSlider.value = "50";
     sliderValueDisplay.textContent = "%50";
     btnLockAnswer.disabled = true;
-    btnLockAnswer.textContent = "Önce TOKSİK veya NORMAL seç";
+    btnLockAnswer.textContent = "① Önce TOKSİK veya NORMAL seç";
 
     updateTimerUI();
     state.timerId = setInterval(() => {
@@ -387,14 +394,38 @@
     timerBarFill.classList.toggle("danger", state.timeLeft <= 6);
   }
 
+  function updateLockButtonState() {
+    if (!state.choice) {
+      btnLockAnswer.disabled = true;
+      btnLockAnswer.textContent = "① Önce TOKSİK veya NORMAL seç";
+      return;
+    }
+    const requireSlideFirstRound = state.roundIndex === 0 && !state.hasSlid;
+    if (requireSlideFirstRound) {
+      sliderBlock.classList.add("needs-slide");
+      slideNudge.hidden = false;
+      btnLockAnswer.disabled = true;
+      btnLockAnswer.textContent = "② Önce yukarıdaki yüzde çubuğunu kaydır";
+      return;
+    }
+    if (!state.hasSlid) {
+      sliderBlock.classList.add("needs-slide");
+      slideNudge.hidden = false;
+    } else {
+      sliderBlock.classList.remove("needs-slide");
+      slideNudge.hidden = true;
+    }
+    btnLockAnswer.disabled = false;
+    btnLockAnswer.textContent = state.choice === "toxic"
+      ? `🚩 TOKSİK (%${state.guess} tahminiyle kilitle)`
+      : `💚 NORMAL (%${state.guess} tahminiyle kilitle)`;
+  }
+
   function selectChoice(choice) {
     state.choice = choice;
     btnChoiceRun.classList.toggle("selected", choice === "toxic");
     btnChoiceStay.classList.toggle("selected", choice === "normal");
-    btnLockAnswer.disabled = false;
-    btnLockAnswer.textContent = choice === "toxic"
-      ? `🚩 TOKSİK (%${state.guess} tahminiyle kilitle)`
-      : `💚 NORMAL (%${state.guess} tahminiyle kilitle)`;
+    updateLockButtonState();
 
     if (choice === "toxic") {
       SoundFX.selectRun();
@@ -859,12 +890,10 @@
 
   guessSlider.addEventListener("input", () => {
     state.guess = Number(guessSlider.value);
+    state.hasSlid = true;
     sliderValueDisplay.textContent = `%${state.guess}`;
-    if (state.choice) {
-      btnLockAnswer.textContent = state.choice === "toxic"
-        ? `🚩 TOKSİK (%${state.guess} tahminiyle kilitle)`
-        : `💚 NORMAL (%${state.guess} tahminiyle kilitle)`;
-    }
+    Scene.setLiveGuess(state.guess);
+    updateLockButtonState();
   });
 
   btnLockAnswer.addEventListener("click", () => {
