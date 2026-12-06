@@ -577,38 +577,19 @@ html, body {
 }
 
 .radar-labels {
-  position: relative;
-  height: 14px;
-  margin-top: 2px;
-  font-family: system-ui, -apple-system, sans-serif;
-  font-size: 10px;
-  color: var(--ink-soft);
-}
-
-.radar-labels span {
-  position: absolute;
-  top: 0;
-}
-
-.radar-labels span:nth-child(2),
-.radar-labels span:nth-child(3) {
-  transform: translateX(-50%);
+  display: none;
 }
 
 .goal-hint {
   margin-top: 4px;
   font-family: system-ui, -apple-system, sans-serif;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 800;
-  color: var(--ink);
+  color: var(--ink-soft);
   text-align: center;
-  padding: 3px 8px;
-  border-radius: 8px;
-  background: rgba(223, 161, 54, 0.18);
 }
 
 .goal-hint.reached {
-  background: rgba(63, 125, 76, 0.18);
   color: var(--green-dark);
 }
 
@@ -767,14 +748,7 @@ html, body {
 }
 
 .step-title {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-family: system-ui, -apple-system, sans-serif;
-  font-size: 12.5px;
-  font-weight: 800;
-  color: var(--ink-soft);
-  margin-bottom: 7px;
+  display: none;
 }
 
 .step-title-inline {
@@ -1199,15 +1173,18 @@ html, body {
     height: calc(100dvh - 16px);
     gap: 6px;
   }
-  .hud-card { padding: 9px 11px 8px; }
-  .case-prompt { font-size: 16.5px; margin-bottom: 8px; line-height: 1.28; }
+  .hud-card { padding: 8px 11px 8px; }
+  .hud-mode, .vote-count, .slider-scale { display: none; }
+  .case-prompt { font-size: 16px; margin-bottom: 7px; line-height: 1.26; }
   .dock-card { padding: 9px 11px 10px; }
-  .choice-btn { padding: 7px 6px; }
-  .choice-emoji { font-size: 19px; }
+  .choice-row { margin-bottom: 7px; }
+  .choice-btn { padding: 7px 6px; flex-direction: row; gap: 6px; }
+  .choice-emoji { font-size: 18px; }
   .choice-text { font-size: 15px; }
   .choice-sub { display: none; }
-  .slider-block { margin-bottom: 8px; padding: 7px 9px 6px; }
-  .btn-primary, .btn-secondary { padding: 10px 12px; font-size: 15px; }
-  .open-stage-spacer { min-height: 155px; }
+  .slider-block { margin-bottom: 7px; padding: 6px 9px 6px; }
+  .slider-header { font-size: 12.5px; margin-bottom: 5px; }
+  .btn-primary, .btn-secondary { padding: 10px 12px; font-size: 14.5px; }
+  .open-stage-spacer { min-height: 200px; }
   .category-grid { grid-template-columns: 1fr; }
 }
