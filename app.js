@@ -27,6 +27,9 @@
   const btnDaily = document.getElementById("btnDaily");
   const btnEndless = document.getElementById("btnEndless");
   const btnDuel = document.getElementById("btnDuel");
+  const challengeBanner = document.getElementById("challengeBanner");
+  const challengeBannerText = document.getElementById("challengeBannerText");
+  const btnAcceptChallenge = document.getElementById("btnAcceptChallenge");
 
   const categoryGrid = document.getElementById("categoryGrid");
   const btnCancelCategory = document.getElementById("btnCancelCategory");
@@ -91,6 +94,7 @@
   const duelSummaryBox = document.getElementById("duelSummaryBox");
   const summaryEmojiGrid = document.getElementById("summaryEmojiGrid");
   const summaryBreakdown = document.getElementById("summaryBreakdown");
+  const btnChallengeLink = document.getElementById("btnChallengeLink");
   const btnShareText = document.getElementById("btnShareText");
   const btnShareStory = document.getElementById("btnShareStory");
   const btnPlayAgain = document.getElementById("btnPlayAgain");
@@ -115,7 +119,9 @@
     duelTurn: 0,
     duelPendingP1: null,
     duelScores: [0, 0],
-    duelHistories: [[], []]
+    duelHistories: [[], []],
+    // Incoming URL challenge
+    incomingChallenge: null // { caseIndexes: number[], targetScore: number }
   };
 
   // ==================== HELPERS ====================
@@ -308,6 +314,11 @@
     } else if (mode === "endless") {
       state.cases = getCategoryCases(state.categoryKey);
       markSeenIds(state.cases.map((c) => c.id));
+    } else if (mode === "challenge" && state.incomingChallenge) {
+      state.cases = state.incomingChallenge.caseIndexes
+        .map((idx) => CASES_POOL[idx])
+        .filter(Boolean);
+      if (state.cases.length < 5) state.cases = getDailyCases();
     } else if (mode === "duel") {
       state.cases = getCategoryCases("ALL");
       state.duelTurn = 0;
@@ -341,6 +352,9 @@
       duelTurnBanner.hidden = true;
     } else if (state.mode === "endless") {
       modeLabel.textContent = state.categoryKey === "ALL" ? "SONSUZ MOD" : state.categoryKey;
+      duelTurnBanner.hidden = true;
+    } else if (state.mode === "challenge") {
+      modeLabel.textContent = `⚔️ MEYDAN OKUMA (HEDEF: ${state.incomingChallenge.targetScore} p)`;
       duelTurnBanner.hidden = true;
     } else {
       modeLabel.textContent = "YAN YANA KAPIŞ";
@@ -654,7 +668,20 @@
       return;
     }
 
-    duelSummaryBox.hidden = true;
+    if (state.mode === "challenge" && state.incomingChallenge) {
+      const opp = state.incomingChallenge.targetScore;
+      const diff = state.score - opp;
+      duelSummaryBox.hidden = false;
+      if (diff > 0) {
+        duelSummaryBox.innerHTML = `<strong>🏆 MEYDAN OKUMAYI KAZANDIN!</strong><br/>Sen: <strong>${state.score} p</strong> · Arkadaşın: <strong>${opp} p</strong> (+${diff} p farkla geçtin!)`;
+      } else if (diff === 0) {
+        duelSummaryBox.innerHTML = `<strong>🤝 BERABERE!</strong><br/>İkiniz de <strong>${state.score} p</strong> aldınız — radarlarınız birebir aynı!`;
+      } else {
+        duelSummaryBox.innerHTML = `<strong>😅 ARKADAŞIN KAZANDI!</strong><br/>Sen: <strong>${state.score} p</strong> · Arkadaşın: <strong>${opp} p</strong> (Şimdi sen ona yeni 5 vakayla meydan oku!)`;
+      }
+    } else {
+      duelSummaryBox.hidden = true;
+    }
     const rankInfo = getRankInfo(state.score);
     summaryBadge.textContent = rankInfo.badge;
     summaryScoreLine.textContent = `Toplam ${state.score} / 100 puan`;
@@ -720,6 +747,35 @@
       ? `🚩 Toksik mi? #${dayIndex}`
       : `🚩 Toksik mi? (${state.categoryKey === "ALL" ? "Sonsuz Mod" : state.categoryKey})`;
     return `${header}\n${grid} · ${state.score}/100 puan\n${rankInfo.badge} ${rankInfo.rank} (${getTraitLabel(state.history)})\n"Normal mi, yoksa bildiğin toksik mi?"`;
+  }
+
+  async function copyChallengeLink() {
+    SoundFX.click();
+    const idxs = state.cases.map((c) => CASES_POOL.findIndex((x) => x.id === c.id)).filter((i) => i >= 0);
+    const scoreVal = state.mode === "duel" ? Math.max(state.duelScores[0], state.duelScores[1]) : state.score;
+    const baseUrl = `${window.location.origin}${window.location.pathname}`;
+    const url = `${baseUrl}?m=${idxs.join("-")}&s=${scoreVal}`;
+    const text = `⚔️ Toksik mi? Meydan Okuması!\nBen bu 5 ilişki vakasında ${scoreVal}/100 puan aldım. Aynı 5 vakada beni geçebilir misin? 👇\n${url}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      shareToast.textContent = "⚔️ Meydan okuma linki kopyalandı! WhatsApp'tan arkadaşına atabilirsin.";
+    } catch {
+      shareToast.textContent = url;
+    }
+    shareToast.hidden = false;
+  }
+
+  function checkIncomingChallenge() {
+    const params = new URLSearchParams(window.location.search);
+    const m = params.get("m");
+    const s = Number(params.get("s"));
+    if (!m || Number.isNaN(s)) return;
+    const idxs = m.split("-").map((n) => Number(n)).filter((n) => Number.isInteger(n) && n >= 0 && n < CASES_POOL.length);
+    if (idxs.length === 5) {
+      state.incomingChallenge = { caseIndexes: idxs, targetScore: Math.max(0, Math.min(100, s)) };
+      challengeBannerText.textContent = `⚔️ Bir arkadaşın sana meydan okudu! Skoru: ${state.incomingChallenge.targetScore}/100 p`;
+      challengeBanner.hidden = false;
+    }
   }
 
   async function copyShareText() {
@@ -917,6 +973,8 @@
   });
 
   btnNextRound.addEventListener("click", nextRound);
+  btnChallengeLink.addEventListener("click", copyChallengeLink);
+  btnAcceptChallenge.addEventListener("click", () => startGame("challenge"));
   btnShareText.addEventListener("click", copyShareText);
   btnShareStory.addEventListener("click", exportStoryCard);
 
@@ -961,5 +1019,6 @@
   syncAudioButtons();
   syncGenderPills();
   updateLandingStatus();
+  checkIncomingChallenge();
   setInterval(updateCountdown, 60000);
 })();

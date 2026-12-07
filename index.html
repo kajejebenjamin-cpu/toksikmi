@@ -27,6 +27,12 @@
       <h1 class="brand-title">Toksik mi?</h1>
       <p class="brand-motto">normal mi, yoksa bildiğin toksik mi?</p>
 
+      <!-- Incoming Challenge Banner (shown when opened via ?m=...&s=... link) -->
+      <div id="challengeBanner" class="challenge-banner" hidden>
+        <div class="challenge-banner-text" id="challengeBannerText">⚔️ Bir arkadaşın sana meydan okudu!</div>
+        <button id="btnAcceptChallenge" class="btn-primary btn-red" type="button">Aynı 5 Vakada Kapış →</button>
+      </div>
+
       <!-- Optional 1-tap demographic selector for fun stats -->
       <div class="demo-bar" aria-label="İstatistik profili (isteğe bağlı)">
         <span class="demo-label">İstatistik için:</span>
@@ -291,10 +297,11 @@
       </details>
 
       <div class="summary-actions">
+        <button id="btnChallengeLink" class="btn-primary btn-challenge">⚔️ Meydan Oku</button>
         <button id="btnShareText" class="btn-primary btn-red">Paylaş</button>
         <button id="btnShareStory" class="btn-primary btn-story">📸 Hikâye</button>
         <button id="btnPlayAgain" class="btn-primary btn-green">Tekrar oyna</button>
-        <button id="btnBackHome" class="btn-secondary">Ana sayfa</button>
+        <button id="btnBackHome" class="btn-secondary btn-span-full">Ana sayfa</button>
       </div>
 
       <p id="shareToast" class="inline-feedback" hidden>Sonuç panoya kopyalandı!</p>

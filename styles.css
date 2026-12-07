@@ -134,6 +134,32 @@ html, body {
   margin-bottom: 14px;
 }
 
+.challenge-banner {
+  background: rgba(200, 55, 45, 0.12);
+  border: 2px solid var(--red);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 14px;
+  text-align: center;
+}
+
+.challenge-banner-text {
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--red-dark);
+  margin-bottom: 8px;
+}
+
+.btn-challenge {
+  background: var(--purple);
+  color: #fffdf8;
+}
+
+.btn-span-full {
+  grid-column: 1 / -1;
+}
+
 /* Demographic 1-tap bar */
 .demo-bar {
   display: flex;
