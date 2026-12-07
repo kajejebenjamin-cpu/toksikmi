@@ -15,12 +15,60 @@ const Scene = (() => {
   let liveGuess = 50;
   let targetScore = 0;
   let displayScore = 0;
+  let roundTheme = 0; // 0..4 (5 distinct Istanbul evening-to-midnight backdrops!)
   let activeSenLine = "";
   let activeDateLine = "";
   let activeGarsonLine = "";
   let activeTeyzeLine = "";
   let taxiProgress = 0; // 0 (offscreen left) -> 1 (pulled up on promenade!)
   let fireworkTimer = 0;
+
+  const ROUND_THEMES = [
+    {
+      label: "🌅 Kız Kulesi · 19:30",
+      sky: ["#3a2242", "#9e4850", "#e68555", "#ffcf82"],
+      sea: ["#8c4b59", "#4f2a42", "#2b1629"],
+      celestial: "sun",
+      landmark: "kizkulesi",
+      starAlpha: 0.18
+    },
+    {
+      label: "🌆 Boğaz Köprüsü · 20:45",
+      sky: ["#1b112c", "#4d254a", "#a84952", "#e88e5a"],
+      sea: ["#6d3c54", "#3d223b", "#221326"],
+      celestial: "dusk",
+      landmark: "bridge",
+      starAlpha: 0.42
+    },
+    {
+      label: "🌃 Galata Kulesi · 22:00",
+      sky: ["#0f142d", "#242c54", "#553f66", "#ad6e5d"],
+      sea: ["#3d385c", "#242442", "#15162b"],
+      celestial: "crescent",
+      landmark: "galata",
+      starAlpha: 0.72
+    },
+    {
+      label: "🌙 Moda Sahili · 23:15",
+      sky: ["#091024", "#152447", "#263f6b", "#4b6994"],
+      sea: ["#2a4269", "#192a4a", "#101b33"],
+      celestial: "fullmoon",
+      landmark: "moda",
+      starAlpha: 0.9
+    },
+    {
+      label: "✨ Gece Yarısı · 00:00",
+      sky: ["#080718", "#1a1138", "#3a1e54", "#6b315e"],
+      sea: ["#3b234f", "#221436", "#140c24"],
+      celestial: "midnight",
+      landmark: "finale",
+      starAlpha: 1.0
+    }
+  ];
+
+  function setRoundTheme(idx) {
+    roundTheme = Math.max(0, Math.min(ROUND_THEMES.length - 1, Number(idx) || 0));
+  }
 
   const LINES_DATE_BUSTED = ["Abartma ya!", "Şaka yaptım!", "Yanlış anladın!", "Herkes öyle yapıyor!"];
   const LINES_SEN_TOXIC = ["Engel geliyor 🚩", "Masadan kalktım!", "Kırmızı kart! 🚩", "Hesabı ödeyip kaçtım"];
@@ -198,6 +246,7 @@ const Scene = (() => {
     liveGuess = 50;
     targetScore = 0;
     displayScore = 0;
+    roundTheme = 0;
     taxiProgress = 0;
     activeSenLine = "";
     activeDateLine = "";
@@ -437,12 +486,12 @@ const Scene = (() => {
   }
 
   function drawSkyAndIstanbul(horizonY) {
+    const theme = ROUND_THEMES[roundTheme] || ROUND_THEMES[0];
     const sky = ctx.createLinearGradient(0, 0, 0, horizonY + 12);
-    sky.addColorStop(0, "#191129");
-    sky.addColorStop(0.32, "#432445");
-    sky.addColorStop(0.68, "#a65152");
-    sky.addColorStop(0.92, "#e3915a");
-    sky.addColorStop(1, "#fcd48b");
+    sky.addColorStop(0, theme.sky[0]);
+    sky.addColorStop(0.34, theme.sky[1]);
+    sky.addColorStop(0.72, theme.sky[2]);
+    sky.addColorStop(1, theme.sky[3]);
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, w, horizonY + 14);
 
@@ -452,18 +501,48 @@ const Scene = (() => {
       ctx.fillRect(0, 0, w, h);
     }
 
-    const sunX = w * 0.65;
-    const sunY = horizonY - 14;
-    const sunR = Math.min(w, h) * 0.16;
-    const glow = ctx.createRadialGradient(sunX, sunY, sunR * 0.08, sunX, sunY, sunR * 2.5);
-    glow.addColorStop(0, "rgba(255, 249, 218, 0.95)");
-    glow.addColorStop(0.3, "rgba(255, 208, 130, 0.45)");
-    glow.addColorStop(1, "rgba(235, 130, 95, 0)");
-    ctx.fillStyle = glow;
-    ctx.beginPath(); ctx.arc(sunX, sunY, sunR * 2.5, 0, Math.PI * 2); ctx.fill();
+    // Celestial body per round (Setting sun -> Dusk glow -> Crescent -> Bright Full Moon -> Starry Midnight)
+    const sunX = theme.celestial === "fullmoon" ? w * 0.72 : w * 0.65;
+    const sunY = theme.celestial === "fullmoon" ? horizonY * 0.42 : horizonY - 14;
+    if (theme.celestial === "sun" || theme.celestial === "dusk") {
+      const sunR = Math.min(w, h) * (theme.celestial === "sun" ? 0.17 : 0.14);
+      const glow = ctx.createRadialGradient(sunX, sunY, sunR * 0.08, sunX, sunY, sunR * 2.5);
+      glow.addColorStop(0, "rgba(255, 249, 218, 0.95)");
+      glow.addColorStop(0.3, "rgba(255, 208, 130, 0.45)");
+      glow.addColorStop(1, "rgba(235, 130, 95, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(sunX, sunY, sunR * 2.5, 0, Math.PI * 2); ctx.fill();
+    } else if (theme.celestial === "fullmoon") {
+      const mGlow = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 92);
+      mGlow.addColorStop(0, "rgba(235, 245, 255, 0.92)");
+      mGlow.addColorStop(0.3, "rgba(180, 215, 255, 0.35)");
+      mGlow.addColorStop(1, "rgba(120, 170, 235, 0)");
+      ctx.fillStyle = mGlow;
+      ctx.beginPath(); ctx.arc(sunX, sunY, 92, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#f4f8ff";
+      ctx.beginPath(); ctx.arc(sunX, sunY, 22, 0, Math.PI * 2); ctx.fill();
+    } else if (theme.celestial === "crescent") {
+      const cx = w * 0.74; const cy = horizonY * 0.38;
+      ctx.fillStyle = "#fff4cf";
+      ctx.beginPath(); ctx.arc(cx, cy, 16, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = theme.sky[1];
+      ctx.beginPath(); ctx.arc(cx + 7, cy - 3, 14, 0, Math.PI * 2); ctx.fill();
+    }
 
-    // Celebration Fireworks behind Kız Kulesi when 85+ reached!
-    if (displayScore >= 85) {
+    // Shooting star on Midnight Finale (Vaka 5/5)
+    if (theme.celestial === "midnight") {
+      const sCycle = (t * 0.45) % 1;
+      if (sCycle < 0.25) {
+        const sx = w * 0.2 + sCycle * w * 1.4;
+        const sy = horizonY * 0.18 + sCycle * 90;
+        ctx.strokeStyle = "rgba(255, 248, 220, 0.85)";
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx - 28, sy - 10); ctx.stroke();
+      }
+    }
+
+    // Celebration Fireworks behind Kız Kulesi when 85+ reached OR on Vaka 5/5 finale!
+    if (displayScore >= 85 || (roundTheme === 4 && stageMood !== "idle")) {
       fireworkTimer += 0.016;
       if (fireworkTimer > 1.35) {
         fireworkTimer = 0;
@@ -481,16 +560,17 @@ const Scene = (() => {
       ctx.restore();
     }
 
-    for (let i = 0; i < 24; i++) {
+    // Twinkling stars scaled by time of evening
+    for (let i = 0; i < 28; i++) {
       const sx = (i * 97 + 29) % w;
-      const sy = 10 + ((i * 41) % Math.max(40, horizonY * 0.45));
-      const a = 0.25 + Math.sin(t * 2.1 + i * 1.4) * 0.35;
-      ctx.fillStyle = `rgba(255, 248, 224, ${Math.max(0.05, a)})`;
-      ctx.beginPath(); ctx.arc(sx, sy, i % 4 === 0 ? 1.6 : 1, 0, Math.PI * 2); ctx.fill();
+      const sy = 10 + ((i * 41) % Math.max(40, horizonY * 0.55));
+      const a = (0.25 + Math.sin(t * 2.1 + i * 1.4) * 0.35) * theme.starAlpha;
+      ctx.fillStyle = `rgba(255, 248, 224, ${Math.max(0.02, a)})`;
+      ctx.beginPath(); ctx.arc(sx, sy, i % 4 === 0 ? 1.7 : 1, 0, Math.PI * 2); ctx.fill();
     }
 
-    // Hills, Galata, Mosque, Bridge
-    ctx.fillStyle = "#361e35";
+    // Distant Istanbul Hills
+    ctx.fillStyle = roundTheme >= 3 ? "#191c33" : "#361e35";
     ctx.beginPath();
     ctx.moveTo(0, horizonY);
     ctx.quadraticCurveTo(w * 0.18, horizonY - 40, w * 0.38, horizonY - 14);
@@ -498,69 +578,103 @@ const Scene = (() => {
     ctx.lineTo(w, horizonY - 26); ctx.lineTo(w, horizonY + 8); ctx.lineTo(0, horizonY + 8);
     ctx.closePath(); ctx.fill();
 
-    const gx = w * 0.14; const gy = horizonY - 24;
-    ctx.fillStyle = "#261426";
-    ctx.fillRect(gx - 7, gy - 36, 14, 38);
-    ctx.beginPath(); ctx.moveTo(gx - 10, gy - 36); ctx.lineTo(gx, gy - 54); ctx.lineTo(gx + 10, gy - 36); ctx.closePath(); ctx.fill();
+    // Glowing city hillside lights (brighter at night!)
+    if (roundTheme >= 1) {
+      for (let i = 0; i < 26; i++) {
+        const wx = (i * 57 + 19) % w;
+        const wy = horizonY - 4 - ((i * 11) % 14);
+        ctx.fillStyle = `rgba(255, 224, 150, ${0.35 + roundTheme * 0.14})`;
+        ctx.fillRect(wx, wy, 2.4, 2.4);
+      }
+    }
+
+    // Featured Iconic Landmark per Round!
+    if (theme.landmark === "galata") {
+      // Grand illuminated Galata Tower focal silhouette (Vaka 3/5)
+      const gx = w * 0.36; const gy = horizonY - 8;
+      const gg = ctx.createRadialGradient(gx, gy - 44, 6, gx, gy - 44, 64);
+      gg.addColorStop(0, "rgba(255, 214, 130, 0.45)"); gg.addColorStop(1, "rgba(255, 190, 90, 0)");
+      ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(gx, gy - 44, 64, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#1a172b";
+      ctx.fillRect(gx - 13, gy - 60, 26, 62);
+      ctx.beginPath(); ctx.moveTo(gx - 17, gy - 60); ctx.lineTo(gx, gy - 90); ctx.lineTo(gx + 17, gy - 60); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#ffd97d";
+      for (let wy = -52; wy <= -18; wy += 12) {
+        ctx.fillRect(gx - 6, gy + wy, 4, 5);
+        ctx.fillRect(gx + 2, gy + wy, 4, 5);
+      }
+    } else {
+      const gx = w * 0.14; const gy = horizonY - 24;
+      ctx.fillStyle = "#201426";
+      ctx.fillRect(gx - 7, gy - 36, 14, 38);
+      ctx.beginPath(); ctx.moveTo(gx - 10, gy - 36); ctx.lineTo(gx, gy - 54); ctx.lineTo(gx + 10, gy - 36); ctx.closePath(); ctx.fill();
+    }
 
     const mx = w * 0.84; const my = horizonY - 15;
+    ctx.fillStyle = roundTheme >= 3 ? "#14182b" : "#261426";
     ctx.beginPath(); ctx.arc(mx, my - 4, 18, Math.PI, 0); ctx.fill();
     ctx.fillRect(mx - 25, my - 34, 3, 32); ctx.fillRect(mx + 22, my - 34, 3, 32);
 
-    const bw = Math.min(w * 0.64, 520);
-    const bx0 = (w - bw) / 2;
-    const by = horizonY - 4;
-    ctx.strokeStyle = "rgba(32, 16, 34, 0.88)"; ctx.lineWidth = 3;
-    [bx0 + bw * 0.24, bx0 + bw * 0.76].forEach((tx) => {
+    // Bosphorus Bridge (extra prominent on Vaka 2/5 & 5/5)
+    if (theme.landmark === "bridge" || theme.landmark === "finale" || theme.landmark === "kizkulesi") {
+      const bw = Math.min(w * 0.64, 520);
+      const bx0 = (w - bw) / 2;
+      const by = horizonY - 4;
+      ctx.strokeStyle = "rgba(32, 16, 34, 0.88)"; ctx.lineWidth = 3;
+      [bx0 + bw * 0.24, bx0 + bw * 0.76].forEach((tx) => {
+        ctx.beginPath();
+        ctx.moveTo(tx, by + 10); ctx.lineTo(tx, by - 50);
+        ctx.moveTo(tx + 9, by + 10); ctx.lineTo(tx + 9, by - 50);
+        ctx.moveTo(tx, by - 34); ctx.lineTo(tx + 9, by - 34);
+        ctx.stroke();
+      });
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(tx, by + 10); ctx.lineTo(tx, by - 50);
-      ctx.moveTo(tx + 9, by + 10); ctx.lineTo(tx + 9, by - 50);
-      ctx.moveTo(tx, by - 34); ctx.lineTo(tx + 9, by - 34);
+      ctx.moveTo(bx0, by + 2);
+      ctx.quadraticCurveTo(bx0 + bw * 0.12, by - 10, bx0 + bw * 0.24 + 4, by - 48);
+      ctx.quadraticCurveTo(bx0 + bw * 0.5, by + 4, bx0 + bw * 0.76 + 4, by - 48);
+      ctx.quadraticCurveTo(bx0 + bw * 0.88, by - 10, bx0 + bw, by + 2);
       ctx.stroke();
-    });
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(bx0, by + 2);
-    ctx.quadraticCurveTo(bx0 + bw * 0.12, by - 10, bx0 + bw * 0.24 + 4, by - 48);
-    ctx.quadraticCurveTo(bx0 + bw * 0.5, by + 4, bx0 + bw * 0.76 + 4, by - 48);
-    ctx.quadraticCurveTo(bx0 + bw * 0.88, by - 10, bx0 + bw, by + 2);
-    ctx.stroke();
-    ctx.fillStyle = "#241324"; ctx.fillRect(bx0 - 14, by + 1, bw + 28, 3.5);
-    for (let lx = bx0; lx <= bx0 + bw; lx += 22) {
-      const p = 0.55 + Math.sin(t * 2.4 + lx * 0.05) * 0.35;
-      ctx.fillStyle = Math.floor(lx) % 44 === 0 ? `rgba(255, 105, 120, ${p})` : `rgba(255, 224, 150, ${p})`;
-      ctx.beginPath(); ctx.arc(lx, by - 1, 1.8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#241324"; ctx.fillRect(bx0 - 14, by + 1, bw + 28, 3.5);
+      for (let lx = bx0; lx <= bx0 + bw; lx += 22) {
+        const p = 0.55 + Math.sin(t * 2.4 + lx * 0.05) * 0.35;
+        ctx.fillStyle = Math.floor(lx) % 44 === 0 ? `rgba(255, 105, 120, ${p})` : `rgba(255, 224, 150, ${p})`;
+        ctx.beginPath(); ctx.arc(lx, by - 1, 1.8, 0, Math.PI * 2); ctx.fill();
+      }
     }
 
-    // Sea + Kız Kulesi + Vapur + Drifting Clouds + Gliding Seagulls
+    // Sea colored by current round theme
     const seaH = 42;
     const sea = ctx.createLinearGradient(0, horizonY, 0, horizonY + seaH);
-    sea.addColorStop(0, "#754158"); sea.addColorStop(0.5, "#46263f"); sea.addColorStop(1, "#271528");
+    sea.addColorStop(0, theme.sea[0]); sea.addColorStop(0.5, theme.sea[1]); sea.addColorStop(1, theme.sea[2]);
     ctx.fillStyle = sea; ctx.fillRect(0, horizonY, w, seaH);
 
-    ctx.fillStyle = "rgba(255, 225, 160, 0.36)";
+    // Golden sunset or Silver moonlight reflection ripples
+    ctx.fillStyle = theme.celestial === "fullmoon" ? "rgba(215, 235, 255, 0.38)" : "rgba(255, 225, 160, 0.36)";
     for (let i = 0; i < 6; i++) {
       const ry = horizonY + 5 + i * 6;
       const rw = (68 - i * 7) + Math.sin(t * 2.8 + i * 1.1) * 12;
       ctx.fillRect(sunX - rw / 2, ry, rw, 2.2);
     }
 
-    // Kız Kulesi
-    const kx = w * 0.34; const ky = horizonY + 14;
-    const kg = ctx.createRadialGradient(kx, ky - 22, 4, kx, ky - 22, 52);
-    kg.addColorStop(0, "rgba(255, 215, 140, 0.42)"); kg.addColorStop(1, "rgba(255, 180, 100, 0)");
-    ctx.fillStyle = kg; ctx.beginPath(); ctx.arc(kx, ky - 22, 52, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#261524";
-    ctx.beginPath(); ctx.ellipse(kx, ky + 2, 34, 5.5, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillRect(kx - 20, ky - 10, 40, 12);
-    ctx.fillRect(kx - 8, ky - 34, 16, 26);
-    ctx.beginPath(); ctx.moveTo(kx - 10, ky - 34); ctx.quadraticCurveTo(kx, ky - 46, kx + 10, ky - 34); ctx.closePath(); ctx.fill();
-    ctx.fillRect(kx - 1, ky - 52, 2, 10);
-    ctx.fillStyle = "#ffd97d";
-    ctx.fillRect(kx - 3, ky - 28, 2.5, 4); ctx.fillRect(kx + 1, ky - 28, 2.5, 4);
-    ctx.fillRect(kx - 14, ky - 6, 3, 3); ctx.fillRect(kx + 11, ky - 6, 3, 3);
-    ctx.fillStyle = "rgba(255, 218, 130, 0.28)";
-    ctx.fillRect(kx - 6, ky + 9, 12, 2); ctx.fillRect(kx - 4, ky + 14, 8, 1.8);
+    // Kız Kulesi (featured on Vaka 1/5, 4/5 & 5/5)
+    if (theme.landmark === "kizkulesi" || theme.landmark === "moda" || theme.landmark === "finale") {
+      const kx = w * 0.34; const ky = horizonY + 14;
+      const kg = ctx.createRadialGradient(kx, ky - 22, 4, kx, ky - 22, 52);
+      kg.addColorStop(0, "rgba(255, 215, 140, 0.44)"); kg.addColorStop(1, "rgba(255, 180, 100, 0)");
+      ctx.fillStyle = kg; ctx.beginPath(); ctx.arc(kx, ky - 22, 52, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#261524";
+      ctx.beginPath(); ctx.ellipse(kx, ky + 2, 34, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(kx - 20, ky - 10, 40, 12);
+      ctx.fillRect(kx - 8, ky - 34, 16, 26);
+      ctx.beginPath(); ctx.moveTo(kx - 10, ky - 34); ctx.quadraticCurveTo(kx, ky - 46, kx + 10, ky - 34); ctx.closePath(); ctx.fill();
+      ctx.fillRect(kx - 1, ky - 52, 2, 10);
+      ctx.fillStyle = "#ffd97d";
+      ctx.fillRect(kx - 3, ky - 28, 2.5, 4); ctx.fillRect(kx + 1, ky - 28, 2.5, 4);
+      ctx.fillRect(kx - 14, ky - 6, 3, 3); ctx.fillRect(kx + 11, ky - 6, 3, 3);
+      ctx.fillStyle = "rgba(255, 218, 130, 0.28)";
+      ctx.fillRect(kx - 6, ky + 9, 12, 2); ctx.fillRect(kx - 4, ky + 14, 8, 1.8);
+    }
 
     const fx = ((t * 17) % (w + 120)) - 60;
     const fy = horizonY + 22;
@@ -569,8 +683,19 @@ const Scene = (() => {
     ctx.fillStyle = "#ffd166";
     ctx.fillRect(fx + 8, fy - 4, 4, 3); ctx.fillRect(fx + 15, fy - 4, 4, 3); ctx.fillRect(fx + 22, fy - 4, 4, 3);
 
+    // Subtle location/time chapter badge on left horizon
+    ctx.save();
+    ctx.font = "bold 10.5px system-ui, sans-serif";
+    const lw = ctx.measureText(theme.label).width + 16;
+    ctx.fillStyle = "rgba(24, 15, 24, 0.45)";
+    ctx.beginPath(); ctx.roundRect(12, horizonY - 22, lw, 20, 10); ctx.fill();
+    ctx.fillStyle = "rgba(255, 248, 232, 0.9)";
+    ctx.textAlign = "left";
+    ctx.fillText(theme.label, 20, horizonY - 9);
+    ctx.restore();
+
     // Drifting clouds
-    ctx.fillStyle = "rgba(255, 214, 178, 0.2)";
+    ctx.fillStyle = roundTheme >= 3 ? "rgba(160, 185, 225, 0.14)" : "rgba(255, 214, 178, 0.2)";
     for (let c = 0; c < 3; c++) {
       const cx = ((t * (9 + c * 3.5) + c * w * 0.36) % (w + 260)) - 130;
       const cy = horizonY * (0.24 + c * 0.16);
@@ -581,7 +706,7 @@ const Scene = (() => {
     }
 
     // Gliding Istanbul seagulls
-    ctx.strokeStyle = "rgba(42, 22, 34, 0.72)";
+    ctx.strokeStyle = roundTheme >= 3 ? "rgba(220, 232, 255, 0.45)" : "rgba(42, 22, 34, 0.72)";
     ctx.lineWidth = 1.8;
     for (let b = 0; b < 4; b++) {
       const bx = ((t * (22 + b * 6) + b * 190) % (w + 140)) - 70;
@@ -986,5 +1111,5 @@ const Scene = (() => {
 
   loop();
 
-  return { addTableMarker, clearMarkers, spawnBurst, setStageMood, setLiveGuess, setScoreProgress, resetStage };
+  return { addTableMarker, clearMarkers, spawnBurst, setStageMood, setLiveGuess, setScoreProgress, setRoundTheme, resetStage };
 })();

@@ -354,6 +354,7 @@
     caseCategory.textContent = c.category;
     caseVoteCount.textContent = `📊 ${c.votes.toLocaleString("tr-TR")} oy`;
     casePrompt.textContent = c.prompt;
+    Scene.setRoundTheme(state.roundIndex);
     Scene.setStageMood("idle");
 
     playPhase.hidden = false;
